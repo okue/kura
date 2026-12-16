@@ -1,0 +1,13 @@
+# kura configuration. Copy it to ~/.config/kura/config.toml (or run `kura init`).
+
+port = 8780   # http://127.0.0.1:8780/
+
+# One [[roots]] table per folder. Its files are served at /<name>/...
+[[roots]]
+name = "notes"
+path = "~/notes"
+ignore = ["Templates", "Archive/old"]   # folders to leave out, relative to path
+
+[[roots]]
+name = "reports"
+path = "~/work/reports"

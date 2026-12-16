@@ -1,0 +1,169 @@
+---
+date: 2026-12-16
+meta: "Every part an .mdk report can use. Open it in kura to see how each one looks."
+---
+
+# Parts catalog
+
+## 1. Markdown basics
+
+Paragraphs, **bold**, `code`, [links](https://example.com), ~~strikethrough~~ and footnotes[^1]. Bare URLs become links too: https://example.com
+
+- Bullets
+  - Nested
+- [ ] To do (checkbox)
+- [x] Done
+
+| Item | Value | Note |
+|---|---:|---|
+| Right-aligned column | 1,234 | `---:` aligns right |
+| Second row | 56 | Wide tables scroll sideways |
+
+Cell colors and row emphasis. Wrap a cell in `[text]{.bad}` to color it. Make the first cell of a row `[text]{.key}` to bold the whole row.
+
+| Option | Setup | Monthly cost | Offline |
+|---|---|---|---|
+| [**A**]{.key} | [5 minutes]{.ok} | [free]{.ok} | [partly]{.warn} |
+| **B** | [5 minutes]{.ok} | [$20]{.bad} | [yes]{.ok} |
+| [**C** (rejected)]{.key .bad} | [a day]{.bad} | [$5]{.ok} | — |
+
+```python
+def hello() -> str:
+    return "code block"
+```
+
+[^1]: Footnotes are collected at the end of the page.
+
+## 2. Callouts
+
+Written as in Obsidian. The type decides the color (Obsidian's aliases work too; an unknown type is an error that lists the valid ones).
+
+> [!note] note → blue
+> Background and assumptions.
+
+> [!tip] tip → green
+> Conclusions and what went well.
+
+> [!question] question → purple
+> Decisions needed and open questions.
+
+> [!warning] warning → yellow
+> Things to watch out for.
+
+> [!danger] danger → red
+> Problems and risks.
+
+> [!note]- A trailing `-` folds the callout (`+` starts it open)
+> Use it to tuck away long evidence or logs.
+
+## 3. Parts in raw HTML
+
+### 3.1 Badges
+
+<span class="badge ok">OK</span> <span class="badge warn">Check</span> <span class="badge bad">NG</span> <span class="badge info">FYI</span> <span class="badge ask">Open</span> <span class="badge">Plain</span>
+
+### 3.2 Cards and two columns
+
+<div class="cards">
+<div class="card ok">
+
+#### Option A
+
+- Fast
+- Cheap
+
+</div>
+<div class="card warn">
+
+#### Option B
+
+- Reliable
+- Slow
+
+</div>
+<div class="card">
+
+#### Option C
+
+- A card without a color
+
+</div>
+</div>
+
+<div class="cols">
+<div>
+
+**Left**: for before/after comparisons and the like.
+
+</div>
+<div>
+
+**Right**: becomes one column on narrow screens.
+
+</div>
+</div>
+
+To wrap a section in one card, leave a blank line after `<div class="card">` and start with a heading. `<span class="pin">1</span>` at the start of a heading is a numbered pin; on a `###` heading, the table of contents shows it too.
+
+<div class="card">
+
+#### <span class="pin">1</span> Name of the item <span class="badge bad">High</span>
+
+<small class="muted">Source: write side notes such as sources small and gray</small>
+
+- The content is Markdown
+
+</div>
+
+### 3.3 Folding (details)
+
+<details>
+<summary>Click to open</summary>
+
+The content can be Markdown (with blank lines around it).
+
+</details>
+
+### 3.4 Text diffs and audio
+
+Typed text against a reference: <span class="miss">recieve</span> has wrong letters (red), sep<span class="miss warn">e</span>rate uses a color class for yellow, and recei<span class="gap">‸p</span>t marks missing letters. Inside a table, these do not paint the cell.
+
+| Reference | Typed |
+|---|---|
+| separate | sep<span class="miss warn">e</span>rate |
+| receipt | recei<span class="gap">‸p</span>t |
+
+Audio is written as `<audio controls preload="none" src="./a.wav"></audio>` (this catalog has no audio file).
+
+## 4. Diagrams
+
+### 4.1 Mermaid
+
+```mermaid
+flowchart LR
+  A["Agent<br/>writes .mdk"] --> B["kura<br/>renders and checks"]:::key --> C["One HTML file"]:::ok
+  B -. violations .-> D["Nothing is exported"]
+  class D bad
+```
+
+No colors in diagrams: add a color name (`info` / `ok` / `ask` / `warn` / `bad` / `key`) with `class name bad` or `name:::bad` (flowchart, stateDiagram).
+
+### 4.2 Hand-drawn SVG
+
+No colors here either. Add a color class (`info` / `ok` / `ask` / `warn` / `bad` / `key`) to `box` and `label`, `hot` or `dash` to `edge`, and `sub` to `label`. Every `edge` has an arrowhead.
+
+<svg viewBox="0 0 640 160" width="640" role="img" aria-label="Input goes through rendering to output">
+  <path class="edge" d="M150,60 L250,60"/>
+  <path class="edge hot" d="M390,60 L490,60"/>
+  <path class="edge dash" d="M320,95 C320,125 90,125 90,95"/>
+  <rect class="box" x="20" y="30" width="130" height="60" rx="6"/>
+  <text class="label" x="85" y="58" text-anchor="middle">Input</text>
+  <text class="label sub" x="85" y="76" text-anchor="middle">report.mdk</text>
+  <rect class="box key" x="250" y="30" width="140" height="60" rx="6"/>
+  <text class="label key" x="320" y="58" text-anchor="middle">Render</text>
+  <text class="label sub" x="320" y="76" text-anchor="middle">kura export</text>
+  <rect class="box bad" x="490" y="30" width="130" height="60" rx="6"/>
+  <text class="label bad" x="555" y="58" text-anchor="middle">Error</text>
+  <text class="label sub" x="555" y="76" text-anchor="middle">nothing is written</text>
+  <text class="label sub" x="205" y="148" text-anchor="middle">fix and run again (dash)</text>
+</svg>

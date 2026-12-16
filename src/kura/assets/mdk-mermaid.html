@@ -1,0 +1,30 @@
+<script type="module">
+  import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11.17.2/dist/mermaid.esm.min.mjs";
+  // Colors and fonts come from the CSS variables of mdk.html, so they are defined in one place
+  const css = getComputedStyle(document.documentElement);
+  const v = (name) => css.getPropertyValue(name).trim();
+  mermaid.initialize({
+    startOnLoad: false,
+    securityLevel: "strict",
+    theme: "base",
+    themeVariables: {
+      fontFamily: v("--font"),
+      fontSize: "14px",
+      primaryColor: v("--accent-soft"),
+      primaryBorderColor: v("--accent"),
+      primaryTextColor: v("--fg"),
+      lineColor: v("--muted"),
+      secondaryColor: v("--surface"),
+      tertiaryColor: v("--bg"),
+    },
+  });
+  // Map color names in diagrams (class name bad / name:::bad) to the colors of badges and cards
+  const colors = { info: "accent", key: "accent", ok: "ok", ask: "ask", warn: "warn", bad: "bad" };
+  const defs = Object.entries(colors)
+    .map(([name, c]) => `classDef ${name} fill:${v(`--${c}-soft`)},stroke:${v(`--${c}`)},color:${v("--fg")}${name === "key" ? ",stroke-width:2px" : ""}`)
+    .join("\n");
+  for (const el of document.querySelectorAll("pre.mermaid")) {
+    if (/^\s*(flowchart|graph|stateDiagram)/.test(el.textContent)) el.textContent += `\n${defs}\n`;
+  }
+  await mermaid.run();
+</script>

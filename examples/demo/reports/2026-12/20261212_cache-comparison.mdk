@@ -1,0 +1,44 @@
+---
+date: 2026-12-12
+meta: "Which cache should the API use? / decision needed by Friday"
+---
+
+# Cache options for the API
+
+> [!question] Decision needed
+> Pick option **B** unless we expect more than 10k requests per second this year.
+
+## 1. Options
+
+| Option | Latency | Cost | Operations |
+|---|---|---|---|
+| [**A** in-process]{.key} | [fastest]{.ok} | [free]{.ok} | [lost on restart]{.warn} |
+| **B** managed Redis | [fast]{.ok} | [$40 / month]{.warn} | [nothing to run]{.ok} |
+| **C** self-hosted Redis | [fast]{.ok} | [$15 / month]{.ok} | [we run it]{.bad} |
+
+## 2. How B fits
+
+```mermaid
+flowchart LR
+  C[Client] --> A[API]:::key --> R[(Redis)]:::ok
+  A --> D[(Database)]
+```
+
+## 3. Risks
+
+<div class="cards">
+<div class="card warn">
+
+### Cold start
+
+The first requests after a deploy miss the cache.
+
+</div>
+<div class="card bad">
+
+### Stale data
+
+Invalidation must run on every write path.
+
+</div>
+</div>
