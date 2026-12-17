@@ -21,7 +21,7 @@ mark { background: var(--mark); color: inherit; border-radius: 2px; padding: 0 1
   height: var(--topbar-h); padding: 0 20px; background: var(--bg); border-bottom: 1px solid var(--border); }
 .brand { font-weight: 800; letter-spacing: .04em; color: var(--fg); white-space: nowrap; }
 .brand::before { content: ""; display: inline-block; width: 18px; height: 18px; margin-right: 8px; vertical-align: -3px;
-  background: url(/favicon.svg) center / contain no-repeat; }
+  background: url(favicon.svg) center / contain no-repeat; }
 .spacer { flex: 1; }
 .topbar .muted { color: var(--muted); font-size: 13px; white-space: nowrap; }
 .crumb { color: var(--muted); font-size: 13px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
