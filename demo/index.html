@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>kura</title>
+<link rel="icon" href="/kura/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/kura/_kura/assets/style.css">
+</head>
+<body class="index">
+<header class="topbar">
+  <a class="brand" href="/kura/" data-focus="">kura</a>
+  <input id="q" type="search" placeholder="Search titles, tags and text (⌘K)" autocomplete="off">
+</header>
+<div class="layout">
+  <nav class="side" id="side"></nav>
+  <main class="wrap">
+    <div class="head"><h1 id="crumb"></h1><span class="count" id="count"></span></div>
+    <div class="filters" id="filters"></div>
+    <div id="sections"></div>
+  </main>
+</div>
+<script>const TEXT = {"search_placeholder": "Search titles, tags and text (⌘K)", "all": "All", "missing": "not found", "missing_folder": "Folder not found: {path} — check the roots in your config.", "filter_type": "Type", "filter_tag": "Tag", "clear_filters": "Clear filters", "top_level": "(top level)", "files_one": "{n} file", "files_many": "{n} files", "files_of": "{shown} of {total} files", "other_files": "Other files ({n})", "no_match": "No matching files", "no_files": "No files", "search_link": "Search ⌘K", "source": "Source", "toc": "Contents", "backlinks": "Linked from", "sources": "Sources ({n})", "created": "Created", "updated": "Updated", "note_missing": "Note not found", "mdk_errors_one": "This report breaks 1 rule.", "mdk_errors_many": "This report breaks {n} rules.", "mdk_errors_hint": "The page is shown anyway, but `kura export` will not write it until they are fixed.", "line": "line {n}"};
+const SITE = {"base": "/kura/", "static": true};</script>
+<script src="/kura/_kura/data.js"></script>
+<script src="/kura/_kura/assets/index.js"></script>
+</body>
+</html>
