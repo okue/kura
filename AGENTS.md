@@ -19,7 +19,7 @@ If a git hook stops a commit or a push, remove the text it names. Never bypass h
 - `.html` files are served unchanged. kura adds its bar only to pages it renders itself (`.md`, `.mdk`).
 - The look of `.mdk` reports comes from `src/kura/assets/mdk.html` alone. kura adds only the bar and the error banner
   (`render_mdk.BAR_STYLE`). New parts go between `/* parts */` and `/* /parts */` in that template, and into
-  `skills/kura/SKILL.md` and `examples/catalog.mdk`.
+  `skills/kura/SKILL.md` and `examples/demo/catalog.mdk`.
 - The skill lives in `skills/kura` only; the wheel carries a copy at `kura/assets/skill` (`force-include` in
   `pyproject.toml`). `kura skill install` always copies it with links resolved, so an installed skill holds no
   links. It replaces only a folder that is the kura skill (its SKILL.md says `name: kura`) or a broken link; anything

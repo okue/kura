@@ -35,7 +35,7 @@ def test_copies_into_the_agents_found(home):
     assert (
         no_links(dest)
         and (dest / "examples" / "catalog.mdk").read_bytes()
-        == (REPO_SKILL.parents[1] / "examples" / "catalog.mdk").read_bytes()
+        == (REPO_SKILL.parents[1] / "examples" / "demo" / "catalog.mdk").read_bytes()
     )
 
 
@@ -113,10 +113,11 @@ def test_uninstall(home, capsys):
     assert skill.uninstall(["codex"]) == ["codex: not installed (~/.agents/skills/kura)"]
 
 
-def test_the_skill_links_to_the_catalog_in_examples():
-    # One file in the repository: examples/catalog.mdk. The skill's copy is a link to it.
+def test_the_skill_links_to_the_demo_catalog():
     link = REPO_SKILL / "examples" / "catalog.mdk"
-    assert link.is_symlink() and link.resolve() == REPO_SKILL.parents[1] / "examples" / "catalog.mdk"
+    catalog = REPO_SKILL.parents[1] / "examples" / "demo" / "catalog.mdk"
+    assert catalog.is_file()
+    assert link.is_symlink() and link.resolve() == catalog
 
 
 def test_the_shipped_skill_is_named_kura():

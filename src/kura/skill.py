@@ -4,7 +4,7 @@ Claude Code reads user skills from ~/.claude/skills (or $CLAUDE_CONFIG_DIR/skill
 ~/.agents/skills, the folder that agents share. Each install puts the skill in <skills>/kura.
 
 The skill is always copied, links resolved, so it works on its own: examples/catalog.mdk in it is a link to the
-repository's examples/ and arrives as a file. From a source checkout (an editable install, or running in the
+repository's demo and arrives as a file. From a source checkout (an editable install, or running in the
 repository) the copy comes from skills/kura, otherwise from the package (kura/assets/skill). Run the install again
 after editing the skill or upgrading kura.
 """

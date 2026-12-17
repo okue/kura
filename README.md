@@ -11,7 +11,6 @@ them in one folder tree at `http://127.0.0.1:8780/`.
   backlinks), `.html` files are served as they are, and `.mdk` reports get their own fixed look (see below).
 - **Search and filters.** Titles, tags and full text, plus filters for the `type` and `tags` front matter keys.
 - **Nothing to build.** Pages render on request, so a saved file shows up on reload. The config reloads by itself too.
-  To publish, `kura build` writes the same pages as a static site (see [Publishing](#publishing-github-pages)).
 
 ## Install
 
@@ -100,7 +99,7 @@ kura extract report.html -o report.mdk        # the .mdk is embedded in the expo
 
 Inside kura, `.mdk` files render on request with a bar on top; rule violations show as a banner instead of failing.
 
-Every part is shown in [`examples/catalog.mdk`](examples/catalog.mdk), and the writing guide
+Every part is shown in [`examples/demo/catalog.mdk`](examples/demo/catalog.mdk), and the writing guide
 is [`skills/kura/SKILL.md`](skills/kura/SKILL.md). That guide is also an agent skill: `kura skill install` copies it,
 catalog included, into `~/.claude/skills/kura` (Claude Code, or `$CLAUDE_CONFIG_DIR/skills`) and
 `~/.agents/skills/kura` (Codex). Then ask the agent to "write the report as .mdk". `--claude` or `--codex` picks one
@@ -110,51 +109,6 @@ it.
 > [!NOTE]
 > GitHub does not render `.mdk` files as Markdown; it shows the source. The syntax degrades gracefully, though:
 > tables, lists, code and mermaid read fine, while `[text]{.ok}` spans and kura's callout colors do not.
-
-## Publishing (GitHub Pages)
-
-`kura build` writes what kura serve shows as plain files, so any static host can serve it:
-
-```sh
-kura build ~/notes -o site --base /notes/   # or no folders: the roots in the config
-```
-
-- Notes and reports become `x.md.html` next to their source, which the Source link shows. Other files are copied.
-- The index works as it does under kura serve: folder URLs, filters, and full-text search (in the browser, from
-  `_kura/search.json`).
-- `--base` is the URL path the site lives at: `/<repo>/` for a GitHub Pages project site, `/` (the default) for a
-  user site or a custom domain.
-- `file://` links to files outside the roots are dropped, and the index does not show where the roots are.
-  Everything inside the roots is published, so build only folders that may be public.
-- The output folder is emptied on each build. kura only writes into an empty folder or an earlier build.
-
-To publish a folder in a repository with GitHub Actions (Settings → Pages → Source: GitHub Actions):
-
-```yaml
-# .github/workflows/pages.yml
-on:
-  push:
-    branches: [main]
-permissions:
-  contents: read
-  pages: write
-  id-token: write
-jobs:
-  deploy:
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
-    steps:
-      - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10
-      - run: uvx --python 3.14 --from git+https://github.com/okue/kura kura build notes -o site --base "/${{ github.event.repository.name }}/"
-      - uses: actions/upload-pages-artifact@v5
-        with:
-          path: site
-      - id: deploy
-        uses: actions/deploy-pages@v5
-```
 
 ## Command reference
 

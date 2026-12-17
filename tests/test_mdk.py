@@ -4,7 +4,7 @@ import pytest
 
 from kura import mdk
 
-CATALOG = Path(__file__).resolve().parents[1] / "examples" / "catalog.mdk"
+CATALOG = Path(__file__).resolve().parents[1] / "examples" / "demo" / "catalog.mdk"
 
 
 def render(body: str, **kw) -> tuple[str, list[tuple[int | None, str]]]:
