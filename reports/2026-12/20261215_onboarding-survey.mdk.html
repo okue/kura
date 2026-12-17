@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="generator" content="kura">
+<title>Onboarding survey results</title>
+<style>
+  :root {
+    --fg: #1f2328; --muted: #656d76; --line: #d0d7de; --surface: #f6f8fa; --bg: #fff;
+    --accent: #2f6fb5; --accent-soft: #eaf1fb;
+    --ok: #1a7f37; --ok-soft: #e8f5ec;
+    --warn: #9a6700; --warn-soft: #fff5d6;
+    --bad: #c62828; --bad-soft: #fdecec;
+    --ask: #6f42c1; --ask-soft: #f3effb;
+    --font: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic", Meiryo, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --content-w: 1440px; --toc-w: 250px;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 15.5px/1.75 var(--font); }
+  main { max-width: var(--content-w); margin: 2.5rem auto 4rem; padding: 0 1.25rem; }
+  a { color: var(--accent); }
+  h1 { font-size: 1.55rem; line-height: 1.4; margin: 0 0 .4rem; padding-bottom: .4rem; border-bottom: 2px solid var(--fg); }
+  h2 { font-size: 1.22rem; margin: 2.4rem 0 .8rem; padding-left: .55rem; border-left: 5px solid var(--accent); }
+  h3 { font-size: 1.06rem; margin: 1.7rem 0 .5rem; }
+  h4 { font-size: 1rem; margin: 1.3rem 0 .4rem; color: var(--muted); }
+  p, ul, ol { margin: .6rem 0; }
+  li { margin: .15rem 0; }
+  li > ul, li > ol { margin: .15rem 0; }
+  .meta { color: var(--muted); font-size: .9rem; margin: .2rem 0 1rem; }
+  summary { cursor: pointer; }
+
+  /* TOC: h2 only, in a box at the top on narrow screens; a sticky left column with h3 on wide ones */
+  .toc ul { margin: 0; padding: 0; list-style: none; }
+  .toc li { margin: 0; break-inside: avoid; overflow-wrap: anywhere; }
+  .toc a { color: var(--fg); text-decoration: none; }
+  .toc a:hover { color: var(--accent); text-decoration: underline; }
+  @media (max-width: 999.98px) {
+    .toc { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: .5rem 1rem; margin: 1rem 0 1.5rem; font-size: .92rem; }
+    .toc > ul { columns: 2 14rem; column-gap: 2rem; }
+    .toc-title, .toc ul ul { display: none; }
+  }
+  @media (min-width: 1000px) {
+    main.has-toc { max-width: calc(var(--content-w) + var(--toc-w) + 2.5rem); display: grid; grid-template-columns: var(--toc-w) minmax(0, 1fr); grid-template-areas: "toc head" "toc body"; column-gap: 2.5rem; }
+    main.has-toc > header { grid-area: head; }
+    main.has-toc > article { grid-area: body; }
+    .toc { grid-area: toc; position: sticky; top: 1rem; align-self: start; max-height: calc(100vh - 2rem); overflow-y: auto; padding: .8rem .6rem 1rem; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; font-size: .85rem; line-height: 1.5; }
+    .toc-title { margin: 0 .4rem .4rem; font-size: .78rem; font-weight: 700; color: var(--muted); letter-spacing: .05em; }
+    .toc > ul > li { margin: .3rem 0; }
+    .toc > ul > li > a { font-weight: 600; }
+    .toc ul ul { margin: .1rem 0 .3rem; padding-left: .7rem; }
+    .toc ul ul a { color: var(--muted); }
+    .toc a { display: block; padding: .1rem .4rem; border-radius: 4px; }
+    .toc a:hover { background: var(--line); color: var(--fg); text-decoration: none; }
+    .toc a.active { background: var(--accent-soft); color: var(--accent); }
+  }
+
+  code { font-family: var(--mono); font-size: .88em; background: var(--surface); border: 1px solid var(--line); border-radius: 4px; padding: 0 .25rem; }
+  pre { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: .7rem 1rem; overflow-x: auto; line-height: 1.5; }
+  pre code { background: none; border: 0; padding: 0; font-size: .86rem; }
+
+  .table-wrap { overflow-x: auto; margin: .8rem 0; }
+  table { border-collapse: collapse; width: 100%; font-size: .92rem; }
+  th, td { border: 1px solid var(--line); padding: .38rem .65rem; vertical-align: top; text-align: left; }
+  th { background: var(--surface); font-weight: 600; white-space: nowrap; }
+  tr > :first-child { min-width: 6em; }
+
+  .callout { border-left: 4px solid var(--c); background: var(--c-soft); border-radius: 0 6px 6px 0; padding: .6rem 1rem; margin: 1rem 0; }
+  .callout > :last-child { margin-bottom: 0; }
+  .callout-title { font-weight: 700; color: var(--c); margin-bottom: .25rem; }
+  details.callout:not([open]) > summary { margin-bottom: 0; }
+
+  details:not(.callout) { border: 1px solid var(--line); border-radius: 6px; padding: .4rem 1rem; margin: .8rem 0; }
+  details:not(.callout) > summary { font-weight: 600; }
+
+  pre.mermaid { background: none; border: 0; text-align: center; }
+  /* Diagrams never grow past their natural size. Keep the max-width mermaid sets */
+
+  /* parts */
+  /* Parts authors may use in raw HTML. Only the classes defined here pass the checks in mdk.py */
+  /* Color classes only set --c / --c-soft. Parts use those two and fall back to their defaults */
+  svg, .badge, .card, .pin, .miss { --c: initial; --c-soft: initial; }
+  .info, .key { --c: var(--accent); --c-soft: var(--accent-soft); }
+  .ok   { --c: var(--ok);   --c-soft: var(--ok-soft); }
+  .ask  { --c: var(--ask);  --c-soft: var(--ask-soft); }
+  .warn { --c: var(--warn); --c-soft: var(--warn-soft); }
+  .bad  { --c: var(--bad);  --c-soft: var(--bad-soft); }
+  .muted { color: var(--muted); }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  /* Cell colors ([text]{.bad}) and row emphasis ([A]{.key} in the first cell). Badges and diffs do not paint the cell */
+  :is(td, th):has(> .info:not(.badge, .miss)) { background: var(--accent-soft); }
+  :is(td, th):has(> .ok:not(.badge, .miss))   { background: var(--ok-soft); }
+  :is(td, th):has(> .ask:not(.badge, .miss))  { background: var(--ask-soft); }
+  :is(td, th):has(> .warn:not(.badge, .miss)) { background: var(--warn-soft); }
+  :is(td, th):has(> .bad:not(.badge, .miss))  { background: var(--bad-soft); }
+  tr:has(> :first-child > .key:not(.badge)) > * { font-weight: 600; }
+
+  .badge { display: inline-block; font-size: .78rem; font-weight: 600; line-height: 1.5; padding: 0 .5rem; border-radius: 999px; border: 1px solid var(--c, var(--line)); color: var(--c, var(--muted)); background: var(--c-soft, var(--surface)); white-space: nowrap; vertical-align: .08em; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: .8rem; margin: 1rem 0; }
+  .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr)); gap: 1.2rem; margin: 1rem 0; }
+  /* Cards sit in .cards, or one card wraps a section (with a ### heading). A color class thickens the top border */
+  .card { border: 1px solid var(--line); border-radius: 8px; padding: .2rem 1.1rem .6rem; margin: 1.2rem 0; background: var(--bg); }
+  .card:is(.info, .ok, .ask, .warn, .bad, .key) { border-top: 3px solid var(--c); }
+  .cards > .card { margin: 0; }
+  .card > h3:first-child, .card > h4:first-child { margin-top: .7rem; }
+  /* Numbered pins. At the start of a heading, the TOC shows the number too */
+  .pin { display: inline-flex; align-items: center; justify-content: center; min-width: 1.6em; height: 1.6em; padding: 0 .35em; margin-right: .35em; border-radius: 999px; background: var(--c, var(--accent)); color: #fff; font-size: .8em; font-weight: 700; line-height: 1; vertical-align: .12em; }
+
+  /* Text diffs: wrong characters (red by default, or a color class) and missing ones (written after ‸) */
+  .miss { background: var(--c-soft, var(--bad-soft)); box-shadow: inset 0 -2px 0 var(--c, var(--bad)); border-radius: 2px; }
+  .gap { color: var(--bad); font-size: .82em; font-weight: 600; margin: 0 .1em; }
+  /* Audio. With preload="none" nothing loads until play. Playing one pauses the others */
+  audio { display: block; width: 100%; min-width: 10rem; height: 2rem; }
+
+  /* Hand-drawn SVG. No colors in the SVG: add the color classes above */
+  svg .box { fill: var(--c-soft, var(--bg)); stroke: var(--c, var(--line)); stroke-width: 1.5; }
+  svg .box.key { stroke-width: 2; }
+  svg .edge { fill: none; stroke: var(--muted); stroke-width: 1.5; marker-end: url(#md-arrow); }
+  svg .edge.hot { stroke: var(--bad); stroke-width: 2; marker-end: url(#md-arrow-hot); }
+  svg .edge.dash { stroke-dasharray: 5 4; }
+  svg .label { fill: var(--c, var(--fg)); font: 13px var(--font); }
+  svg .label.key { font-weight: 700; }
+  svg .label.sub { fill: var(--muted); font-size: 11.5px; }
+  /* /parts */
+
+  svg .md-arrowhead { fill: var(--muted); }
+  svg .md-arrowhead.hot { fill: var(--bad); }
+
+  .footnotes-sep { border: 0; border-top: 1px solid var(--line); margin-top: 2.5rem; }
+  .footnotes { font-size: .88rem; color: var(--muted); }
+  .task-list-item { list-style: none; }
+  .task-list-item-checkbox { margin: 0 .4rem 0 -1.3rem; }
+
+  @media print { main { margin: 0; max-width: none; display: block; } .toc { display: none; } a { color: inherit; } }
+</style>
+<style>
+#kura-bar { display: flex; align-items: center; gap: 8px; padding: 6px 20px; background: #f6f8fa;
+  border-bottom: 1px solid #d0d7de; color: #656d76;
+  font: 13px/1.6 -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", sans-serif; }
+#kura-bar a { color: #656d76; text-decoration: none; }
+#kura-bar a:hover { color: #2f6fb5; text-decoration: underline; }
+#kura-bar .kura-brand { font-weight: 700; color: #1f2328; margin-right: 8px; }
+#kura-bar .sep { margin: 0 6px; color: #d0d7de; }
+#kura-bar .kura-spacer { flex: 1; }
+#kura-errors { padding: 10px 20px; background: #fff5d6; border-bottom: 1px solid #e9c46a; color: #5c4400;
+  font: 13px/1.6 -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", sans-serif; }
+#kura-errors ul { margin: 4px 0 0; padding-left: 20px; }
+#kura-errors code { font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; }
+@media print { #kura-bar, #kura-errors { display: none; } }
+</style></head>
+<body><div id="kura-bar"><a class="kura-brand" href="/kura/">kura</a><span><a href="/kura/reports/">reports</a><span class="sep">/</span><a href="/kura/reports/2026-12/">2026-12</a></span><span class="kura-spacer"></span><a href="/kura/reports/2026-12/20261215_onboarding-survey.mdk">Source</a></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <marker id="md-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="md-arrowhead" d="M0,0 L10,5 L0,10 z"/></marker>
+    <marker id="md-arrow-hot" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="md-arrowhead hot" d="M0,0 L10,5 L0,10 z"/></marker>
+  </defs>
+</svg>
+<main class="">
+<header>
+<h1>Onboarding survey results</h1>
+<p class="meta">2026-12-15 / Survey of 24 new team members</p>
+</header>
+
+<article>
+
+<p><span class="badge ok">done</span> <span class="badge info">24 answers</span></p>
+<h2 id="summary">Summary</h2>
+<ul>
+<li>Most people found the setup guide clear.</li>
+<li>The first week felt too long for half of them.</li>
+</ul>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Question</th>
+<th style="text-align:right">Agree</th>
+<th style="text-align:right">Unsure</th>
+<th style="text-align:right">Disagree</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The setup guide was clear</td>
+<td style="text-align:right"><span class="ok">18</span></td>
+<td style="text-align:right">4</td>
+<td style="text-align:right">2</td>
+</tr>
+<tr>
+<td>The first week was the right length</td>
+<td style="text-align:right">11</td>
+<td style="text-align:right">2</td>
+<td style="text-align:right"><span class="bad">11</span></td>
+</tr>
+</tbody>
+</table></div>
+<div class="callout ok">
+<div class="callout-title">Next step</div>
+<p>Split the first week into two shorter tracks.</p>
+</div>
+
+</article>
+</main>
+
+<script type="application/json" id="kura-source">"---\ndate: 2026-12-15\nmeta: \"Survey of 24 new team members\"\n---\n\n# Onboarding survey results\n\n\u003cspan class=\"badge ok\">done\u003c/span> \u003cspan class=\"badge info\">24 answers\u003c/span>\n\n## Summary\n\n- Most people found the setup guide clear.\n- The first week felt too long for half of them.\n\n| Question | Agree | Unsure | Disagree |\n|---|---:|---:|---:|\n| The setup guide was clear | [18]{.ok} | 4 | 2 |\n| The first week was the right length | 11 | 2 | [11]{.bad} |\n\n> [!tip] Next step\n> Split the first week into two shorter tracks.\n"</script>
+<script>
+  // TOC: highlight the section being read. On wide screens, scroll only the TOC box to keep it in view
+  (() => {
+    const toc = document.querySelector(".toc");
+    if (!toc) return;
+    const links = [...toc.querySelectorAll("a")];
+    const targets = links.map(a => document.getElementById(decodeURIComponent(a.hash.slice(1))));
+    const update = () => {
+      let cur = 0;
+      targets.forEach((t, i) => { if (t && t.getBoundingClientRect().top < 120) cur = i; });
+      links.forEach((a, i) => a.classList.toggle("active", i === cur));
+      if (!matchMedia("(min-width: 1000px)").matches) return;
+      const r = links[cur].getBoundingClientRect(), box = toc.getBoundingClientRect();
+      if (r.top < box.top || r.bottom > box.bottom) toc.scrollTop += r.top - box.top - box.height / 2;
+    };
+    addEventListener("scroll", update, { passive: true });
+    update();
+  })();
+  // Audio: playing one pauses the others
+  document.addEventListener("play", e => {
+    for (const a of document.querySelectorAll("audio")) if (a !== e.target) a.pause();
+  }, true);
+</script>
+</body>
+</html>
