@@ -7,9 +7,11 @@ import webbrowser
 from collections import Counter
 from pathlib import Path
 
-from . import __version__, index, mdk, service, skill
+from . import __version__, build, index, mdk, service, skill, urls
 from .config import (
+    Config,
     ConfigError,
+    Root,
     Settings,
     default_config_path,
     example_config,
@@ -28,7 +30,7 @@ http://127.0.0.1:8780/, one folder tree for all of them.
   kura serve ~/notes ~/work   serve these folders (or just: kura ~/notes ~/work)
   kura init ~/notes ~/work    write a config file with these folders
 """
-COMMANDS = ("serve", "check", "init", "export", "lint", "extract", "service", "skill")
+COMMANDS = ("serve", "build", "check", "init", "export", "lint", "extract", "service", "skill")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -69,6 +71,23 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--port", type=int, help="port (default: port in the config, else 8780)")
     p.add_argument("--open", action="store_true", help="open the index in a browser")
     p.set_defaults(func=cmd_serve)
+
+    p = sub.add_parser(
+        "build",
+        help="write the roots as a static site (GitHub Pages)",
+        description="Write the pages kura serve shows as static files, for GitHub Pages or any web server. "
+        "Everything in the roots is published: build only what may be public.",
+    )
+    p.add_argument("roots", nargs="*", type=Path, help="folders to build instead of the roots in the config")
+    p.add_argument("-o", "--out", type=Path, default=Path("site"), help="output folder (default: ./site)")
+    p.add_argument(
+        "--base",
+        type=urls.normalize_base,
+        default="/",
+        help="URL path the site is served at, e.g. /<repo>/ for a GitHub Pages project site",
+    )
+    config_arg(p)
+    p.set_defaults(func=cmd_build)
 
     p = sub.add_parser("check", help="check the config and count the files in each root")
     config_arg(p)
@@ -119,13 +138,18 @@ def parser() -> argparse.ArgumentParser:
 # ---------------------------------------------------------------- serving
 
 
+def folder_roots(folders: list[Path]) -> tuple[Root, ...]:
+    """Roots for the folders named on the command line (none if none are named)."""
+    not_dirs = [str(r) for r in folders if not r.is_dir()]
+    if not_dirs:
+        raise ConfigError(f"not a folder: {', '.join(not_dirs)}")
+    return make_roots([str(r) for r in folders])
+
+
 def cmd_serve(args: argparse.Namespace) -> int:
     path = args.config or default_config_path()
-    if args.roots:
-        not_dirs = [str(r) for r in args.roots if not r.is_dir()]
-        if not_dirs:
-            raise ConfigError(f"not a folder: {', '.join(not_dirs)}")
-    elif not path.exists():
+    roots = folder_roots(args.roots)
+    if not roots and not path.exists():
         print(
             f"kura: no config file at {tilde(path)}.\n"
             "  Serve folders directly:  kura serve ~/notes ~/reports\n"
@@ -133,7 +157,7 @@ def cmd_serve(args: argparse.Namespace) -> int:
             file=sys.stderr,
         )
         return 2
-    settings = Settings(path, make_roots([str(r) for r in args.roots]) if args.roots else ())
+    settings = Settings(path, roots)
     cfg = settings.get()
     port = args.port or cfg.port
     try:
@@ -156,6 +180,16 @@ def cmd_serve(args: argparse.Namespace) -> int:
         print("\nkura: stopped", file=sys.stderr)
     finally:
         server.server_close()
+    return 0
+
+
+def cmd_build(args: argparse.Namespace) -> int:
+    roots = folder_roots(args.roots)
+    cfg = Config(roots) if roots else load_config(args.config or default_config_path())
+    result = build.build(cfg, args.out, args.base)
+    for problem in result.problems:
+        print(f"! {problem}", file=sys.stderr)
+    print(f"✓ {args.out}: {result.pages} pages, {result.files} files, served at {args.base}")
     return 0
 
 

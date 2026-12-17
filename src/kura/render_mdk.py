@@ -9,7 +9,7 @@ import re
 import threading
 from pathlib import Path
 
-from . import mdk, pages
+from . import mdk, pages, urls
 from .config import Root
 from .text import t
 
@@ -34,10 +34,10 @@ BAR_STYLE = """<style>
 def bar_html(root: Root, rel: str, errors: list[tuple[int | None, str]]) -> str:
     bar = (
         '<div id="kura-bar">'
-        '<a class="kura-brand" href="/">kura</a>'
+        f'<a class="kura-brand" href="{urls.url()}">kura</a>'
         f"<span>{pages.crumbs(root, rel.rpartition('/')[0])}</span>"
         '<span class="kura-spacer"></span>'
-        f'<a href="?raw=1">{t("source")}</a>'
+        f'<a href="{html.escape(urls.raw_url(f"{root.name}/{rel}"))}">{t("source")}</a>'
         "</div>"
     )
     if not errors:
@@ -59,6 +59,12 @@ def inject(page: str, head: str, body: str) -> str:
     return page if n else body + page
 
 
+def render_page(p: Path, rel: str, root: Root) -> tuple[str, list[tuple[int | None, str]]]:
+    """The report with kura's bar (and the rule violations, if any), and the violations."""
+    out, report = mdk.render(p)
+    return inject(out, BAR_STYLE, bar_html(root, rel, report.errors)), report.errors
+
+
 class MdkPages:
     """Rendered .mdk pages, reused until the file or the template changes."""
 
@@ -77,8 +83,7 @@ class MdkPages:
         hit = self.pages.get(str(p))
         if hit and hit[0] == key:
             return hit[1]
-        out, report = mdk.render(p)
-        out = inject(out, BAR_STYLE, bar_html(root, rel, report.errors))
+        out, _ = render_page(p, rel, root)
         with self.lock:
             self.pages[str(p)] = (key, out)
         return out

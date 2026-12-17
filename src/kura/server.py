@@ -10,7 +10,6 @@ URLs:
     /_kura/...           kura's own assets and JSON API
 """
 
-import html
 import json
 import mimetypes
 import shutil
@@ -22,7 +21,6 @@ from urllib.parse import parse_qs, quote, unquote, urlsplit
 
 from . import __version__, index, pages, render_md, render_mdk
 from .config import Config, Settings
-from .text import TEXT as UI_TEXT
 
 TEXT = "text/plain; charset=utf-8"
 HTML = "text/html; charset=utf-8"
@@ -175,8 +173,4 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def index_page(cfg: Config) -> str:
-    # The data goes into a <script>, so </ must not end it early.
-    data = json.dumps(index.build_index(cfg), ensure_ascii=False).replace("</", "<\\/")
-    text = json.dumps(UI_TEXT, ensure_ascii=False).replace("</", "<\\/")
-    placeholder = html.escape(UI_TEXT["search_placeholder"])
-    return pages.fill(pages.asset("index.html"), PLACEHOLDER=placeholder, DATA=data, TEXT=text)
+    return pages.index_page(f"<script>{pages.index_data(cfg)}</script>")

@@ -34,6 +34,8 @@ src/kura/
   cli.py          the kura command
   config.py       config file, roots, reload
   server.py       HTTP routing and responses
+  build.py        kura build: the same pages as a static site
+  urls.py         every URL kura writes into a page (kura serve, or a static build under a base path)
   index.py        the file list, titles, dates, search
   render_md.py    .md notes → HTML
   mdk.py          .mdk reports → HTML, and the rules they follow

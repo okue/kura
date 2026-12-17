@@ -12,11 +12,12 @@ from urllib.parse import quote, unquote, urlsplit
 
 import yaml
 
+from . import urls
 from .config import Config, Root, tilde
+from .urls import NOTE_EXTS
 
 # The three formats kura lists and renders. Every other file is served as is.
 PAGE_KINDS = {".md": "md", ".mdk": "mdk", ".html": "html", ".htm": "html"}
-NOTE_EXTS = (".md", ".mdk")
 
 # ---------------------------------------------------------------- the file list
 #
@@ -223,7 +224,9 @@ def build_index(cfg: Config) -> dict:
     """root → folders → files. Files in a folder are newest first."""
     roots = []
     for root in cfg.roots:
-        entry = {"name": root.name, "path": tilde(root.path), "missing": not root.path.is_dir(), "folders": []}
+        # A static build is published: it must not show where the roots are on this machine.
+        path = "" if urls.site().static else tilde(root.path)
+        entry = {"name": root.name, "path": path, "missing": not root.path.is_dir(), "folders": []}
         roots.append(entry)
         if entry["missing"]:
             continue
@@ -234,11 +237,18 @@ def build_index(cfg: Config) -> dict:
             ext = p.suffix.lower()
             try:
                 if ext in PAGE_KINDS:
-                    f["pages"].append({**cached("info", p, page_info), "path": f"{root.name}/{rel}", "name": name})
+                    info = cached("info", p, page_info)
+                    f["pages"].append({**info, "path": f"{root.name}/{rel}", "name": name, "href": root.url(rel)})
                 else:
                     size = p.stat().st_size
                     f["others"].append(
-                        {"path": f"{root.name}/{rel}", "name": name, "ext": ext.lstrip("."), "size": size}
+                        {
+                            "path": f"{root.name}/{rel}",
+                            "name": name,
+                            "href": root.url(rel),
+                            "ext": ext.lstrip("."),
+                            "size": size,
+                        }
                     )
             except OSError:  # deleted while scanning
                 continue
@@ -270,12 +280,9 @@ def plain_text(p: Path) -> str:
     return re.sub(r"\s+", " ", raw).strip()
 
 
-def search(cfg: Config, q: str) -> list[dict]:
-    """Files in any root whose text contains every word of q, ignoring case."""
-    terms = [t for t in q.lower().split() if t]
-    if not terms:
-        return []
-    results = []
+def search_corpus(cfg: Config) -> list[dict]:
+    """The plain text of every page: what search() looks through, and what a static build searches in the browser."""
+    out = []
     for root in cfg.roots:
         if not root.path.is_dir():
             continue
@@ -283,16 +290,30 @@ def search(cfg: Config, q: str) -> list[dict]:
             if p.suffix.lower() not in PAGE_KINDS:
                 continue
             try:
-                text = cached("plain", p, plain_text)
+                out.append({"path": f"{root.name}/{rel}", "text": cached("plain", p, plain_text)})
             except OSError:
                 continue
-            low = text.lower()
-            if not all(t in low for t in terms):
-                continue
-            i = low.find(terms[0])
-            start = max(0, i - 40)
-            snippet = ("…" if start else "") + text[start : i + 100] + ("…" if i + 100 < len(text) else "")
-            results.append({"path": f"{root.name}/{rel}", "snippet": snippet})
+    return out
+
+
+def search(cfg: Config, q: str) -> list[dict]:
+    """Files in any root whose text contains every word of q, ignoring case.
+
+    index.js does the same for a static build (searchCorpus); keep the two alike.
+    """
+    terms = [t for t in q.lower().split() if t]
+    if not terms:
+        return []
+    results = []
+    for doc in search_corpus(cfg):
+        text = doc["text"]
+        low = text.lower()
+        if not all(t in low for t in terms):
+            continue
+        i = low.find(terms[0])
+        start = max(0, i - 40)
+        snippet = ("…" if start else "") + text[start : i + 100] + ("…" if i + 100 < len(text) else "")
+        results.append({"path": doc["path"], "snippet": snippet})
     return results
 
 
@@ -342,19 +363,33 @@ def link_names(p: Path) -> frozenset[str]:
     return frozenset(names)
 
 
-def backlinks(root: Root, rel: str) -> list[str]:
-    """Notes in the same root that link to rel, by [[name]] or by a link to its file name."""
-    p = Path(rel)
-    keys = {p.name, p.stem} if p.suffix.lower() in NOTE_EXTS else {p.name}
-    found = []
+def linkers(root: Root) -> dict[str, list[str]]:
+    """Link name → the notes in the root that link to it, in file order. Reads the links of every note."""
+    out: dict[str, list[str]] = {}
     for q, other in files(root):
-        if other != rel and q.suffix.lower() in NOTE_EXTS:
+        if q.suffix.lower() in NOTE_EXTS:
             try:
-                if keys & cached("links", q, link_names):
-                    found.append(other)
+                names = cached("links", q, link_names)
             except OSError:
                 continue
-    return found
+            for name in names:
+                out.setdefault(name, []).append(other)
+    return out
+
+
+def backlinks(root: Root, rel: str, by_name: dict[str, list[str]] | None = None) -> list[str]:
+    """Notes in the same root that link to rel, by [[name]] or by a link to its file name.
+
+    by_name is linkers(root). A caller that renders many pages at once (kura build) reads it once and passes it.
+    """
+    p = Path(rel)
+    keys = {p.name, p.stem} if p.suffix.lower() in NOTE_EXTS else {p.name}
+    by_name = linkers(root) if by_name is None else by_name
+    found = {other for key in keys for other in by_name.get(key, ()) if other != rel}
+    if len(found) < 2:
+        return list(found)
+    order = derived(root, "order", lambda fs: {r: i for i, (_, r) in enumerate(fs)})
+    return sorted(found, key=order.__getitem__)
 
 
 # ---------------------------------------------------------------- warming up
@@ -366,10 +401,15 @@ def warm(cfg: Config) -> None:
     search(cfg, "\0")
 
 
-def local_url(cfg: Config, path: Path) -> str:
-    """The kura URL of a local file: its URL in a root if it is in one, otherwise /_kura/local."""
+def local_url(cfg: Config, path: Path) -> str | None:
+    """The kura URL of a local file: its URL in a root if it is in one, otherwise /_kura/local.
+
+    None in a static build (kura build): there is no server to hand out files outside the roots.
+    """
     resolved = path.resolve()
     for root in cfg.roots:
         if resolved.is_relative_to(root.path):
             return root.url(resolved.relative_to(root.path).as_posix())
-    return "/_kura/local?p=" + quote(str(path))
+    if urls.site().static:
+        return None
+    return urls.url("_kura/local") + "?p=" + quote(str(path))

@@ -17,7 +17,8 @@ import threading
 import tomllib
 from dataclasses import dataclass, replace
 from pathlib import Path
-from urllib.parse import quote
+
+from . import urls
 
 DEFAULT_PORT = 8780
 # Skipped in every root, in addition to hidden folders such as .git, .venv and .obsidian.
@@ -66,7 +67,7 @@ class Root:
     ignore: tuple[str, ...] = ()
 
     def url(self, rel: str = "") -> str:
-        return "/" + quote(self.name) + "/" + quote(rel)
+        return urls.url(f"{self.name}/{rel}")
 
     def ignored(self, rel_dir: str) -> bool:
         return any(rel_dir == i or rel_dir.startswith(i + "/") for i in self.ignore)

@@ -14,7 +14,7 @@ from mdit_py_plugins.anchors import anchors_plugin
 from mdit_py_plugins.footnote import footnote_plugin
 from mdit_py_plugins.tasklists import tasklists_plugin
 
-from . import index, pages
+from . import index, pages, urls
 from .config import Config, Root
 from .index import as_list, as_str
 from .mdk import callout_rule
@@ -137,8 +137,13 @@ def render_markdown(text: str, root: Root, cfg: Config) -> tuple[str, list[tuple
                 # Browsers refuse to open file:// from an http page, so point the link at kura instead.
                 url = urlsplit(href)
                 fragment = f"#{url.fragment}" if url.fragment else ""
-                c.attrSet("href", index.local_url(cfg, Path(unquote(url.path))) + fragment)
-                c.attrSet("title", unquote(url.path))
+                local = index.local_url(cfg, Path(unquote(url.path)))
+                if local is None:  # a static build has no /_kura/local, and must not publish local paths
+                    c.attrs.pop("href", None)
+                    continue
+                c.attrSet("href", local + fragment)
+                if not urls.site().static:
+                    c.attrSet("title", unquote(url.path))
     return MD.renderer.render(tokens, MD.options, env), toc, env
 
 
@@ -177,7 +182,8 @@ def props_html(meta: dict, root: Root) -> str:
     return f'<div class="props"><div class="chips">{"".join(out)}</div>{extra}</div>'
 
 
-def page(p: Path, rel: str, root: Root, cfg: Config) -> str:
+def page(p: Path, rel: str, root: Root, cfg: Config, linkers: dict[str, list[str]] | None = None) -> str:
+    """A note as a page. linkers: index.linkers(root), passed by callers that render many notes."""
     meta, body = index.split_front_matter(index.read_text(p))
     rendered, toc, env = render_markdown(body, root, cfg)
     props = props_html(meta, root)
@@ -195,7 +201,7 @@ def page(p: Path, rel: str, root: Root, cfg: Config) -> str:
         toc_html = f'<nav class="toc"><div class="toc-title">{t("toc")}</div><ul>{items}</ul></nav>'
 
     back_html = ""
-    links = index.backlinks(root, rel)
+    links = index.backlinks(root, rel, linkers)
     if links:
         items = "".join(f'<li><a href="{root.url(r)}">{html.escape(Path(r).stem)}</a></li>' for r in links)
         back_html = f'<section class="backlinks"><h2>{t("backlinks")}</h2><ul>{items}</ul></section>'
@@ -203,6 +209,8 @@ def page(p: Path, rel: str, root: Root, cfg: Config) -> str:
     scripts = (CDN_HIGHLIGHT if env.get("has_code") else "") + (CDN_MERMAID if env.get("has_mermaid") else "")
     return pages.fill(
         pages.asset("doc.html"),
+        BASE=urls.url(),
+        RAW=urls.raw_url(f"{root.name}/{rel}"),
         TITLE=html.escape(p.stem),
         CRUMB=pages.crumbs(root, rel.rpartition("/")[0]),
         SEARCH=t("search_link"),

@@ -4,16 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>__TITLE__ - kura</title>
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/_kura/assets/style.css">
+<link rel="icon" href="__BASE__favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="__BASE___kura/assets/style.css">
 </head>
 <body class="doc">
 <header class="topbar">
-  <a class="brand" href="/">kura</a>
+  <a class="brand" href="__BASE__">kura</a>
   <nav class="crumb">__CRUMB__</nav>
   <span class="spacer"></span>
-  <a class="muted" href="/#search">__SEARCH__</a>
-  <a class="muted" href="?raw=1">__SOURCE__</a>
+  <a class="muted" href="__BASE__#search">__SEARCH__</a>
+  <a class="muted" href="__RAW__">__SOURCE__</a>
 </header>
 <div class="docwrap">
   <article class="markdown">__BODY__</article>
@@ -23,7 +23,7 @@ __BACKLINKS__
 __SCRIPTS__
 <script>
 document.addEventListener("keydown", (e) => {
-  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); location.href = "/#search"; }
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); location.href = "__BASE__#search"; }
 });
 </script>
 </body>
