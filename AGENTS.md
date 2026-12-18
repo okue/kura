@@ -1,6 +1,7 @@
 # kura — notes for coding agents
 
-kura serves `.md`, `.mdk` and `.html` files from local folders as one browsable tree. Usage: [README.md](README.md).
+kura gives coding agents a report format with a fixed look (`.mdk`, checked by `kura lint`), and serves `.mdk`,
+`.md` and `.html` files from local folders as one browsable tree. Usage: [README.md](README.md).
 
 ## Public repository
 

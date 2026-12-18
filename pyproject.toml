@@ -1,7 +1,7 @@
 [project]
 name = "kura"
 version = "0.1.0"
-description = "Read the notes in your folders — Markdown, .mdk reports and HTML — in one browsable tree on localhost."
+description = "A report format with a fixed look for coding agents (.mdk), and one place to read what they wrote."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
