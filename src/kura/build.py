@@ -5,7 +5,8 @@ The pages are the ones kura serve shows, rendered ahead of time:
     <out>/index.html, <out>/<root>/<dir>/index.html   the index (index.js picks the folder from the URL)
     <out>/<root>/note.md.html                         a note or report, rendered
     <out>/<root>/note.md.txt                          its source as text (the Source link)
-    <out>/<root>/anything else                        copied as is, note.md too
+    <out>/<root>/data.csv.txt                         text that browsers download (urls.TEXT_EXTS), as .txt
+    <out>/<root>/anything else                        copied as is, note.md and data.csv too
     <out>/_kura/data.js                               the file list, shared by every index page
     <out>/_kura/search.json                           the text of every page, for full-text search
     <out>/_kura/assets/                               CSS and JS
@@ -110,8 +111,10 @@ def build(cfg: Config, out: Path, base: str = "/") -> Result:
                 elif kind == "mdk":
                     page, errors = render_mdk.render_page(p, rel, root)
                 else:
+                    if rel.lower().endswith(urls.TEXT_EXTS):  # the index links to the copy
+                        shutil.copyfile(p, out / root.name / urls.text_file(rel))
                     continue
-                shutil.copyfile(p, out / root.name / urls.source_file(rel))
+                shutil.copyfile(p, out / root.name / urls.text_file(rel))
                 write(out / root.name / urls.page_file(rel), static_links(page))
                 result.pages += 1
                 result.problems += [f"{root.name}/{rel}:{line or '?'}: {msg}" for line, msg in errors]

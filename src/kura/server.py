@@ -19,7 +19,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, quote, unquote, urlsplit
 
-from . import __version__, index, pages, render_md, render_mdk
+from . import __version__, index, pages, render_md, render_mdk, urls
 from .config import Config, Settings
 
 TEXT = "text/plain; charset=utf-8"
@@ -137,6 +137,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def serve_file(self, target: Path) -> None:
         ctype = mimetypes.guess_type(target.name)[0] or "application/octet-stream"
+        if target.suffix.lower() in urls.TEXT_EXTS:
+            ctype = "text/plain"  # shown, not downloaded
         inline = ctype.startswith(("text/", "image/", "audio/", "video/")) or ctype in INLINE_TYPES
         if ctype.startswith("text/") or ctype in ("image/svg+xml", "application/javascript", "application/json"):
             ctype += "; charset=utf-8"

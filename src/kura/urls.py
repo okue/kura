@@ -12,6 +12,9 @@ from dataclasses import dataclass
 from urllib.parse import quote
 
 NOTE_EXTS = (".md", ".mdk")  # the files kura renders; a static build writes x.md as x.md.html
+# Text that browsers download unless it comes as text/plain: Chrome downloads text/csv, and .toml has no type at all.
+# kura serve sends these as text/plain; a static build links to a copy x.csv.txt, which any web server sends so.
+TEXT_EXTS = (".csv", ".tsv", ".toml", ".yaml", ".yml", ".ini")
 
 
 @dataclass(frozen=True)
@@ -45,8 +48,14 @@ def normalize_base(base: str) -> str:
 
 
 def page_file(path: str) -> str:
-    """The file a static build writes for path: x.md.html for a note or report, path itself for anything else."""
-    return path + ".html" if path.lower().endswith(NOTE_EXTS) else path
+    """The file a static build links path to.
+
+    x.md.html for a note or report, x.csv.txt for text browsers download (TEXT_EXTS), path itself for anything else.
+    """
+    lower = path.lower()
+    if lower.endswith(NOTE_EXTS):
+        return path + ".html"
+    return text_file(path) if lower.endswith(TEXT_EXTS) else path
 
 
 def url(path: str = "") -> str:
@@ -55,10 +64,11 @@ def url(path: str = "") -> str:
     return s.base + quote(page_file(path) if s.static else path)
 
 
-def source_file(path: str) -> str:
-    """The file a static build writes the source of a note or report to: x.mdk.txt.
+def text_file(path: str) -> str:
+    """The .txt copy a static build writes of a note's or report's source, and of a TEXT_EXTS file.
 
-    GitHub Pages, for one, sends .mdk as application/octet-stream, which browsers download, and .txt as text.
+    Any web server sends .txt as text. GitHub Pages, for one, sends .mdk as application/octet-stream, which
+    browsers download.
     """
     return path + ".txt"
 
@@ -66,4 +76,4 @@ def source_file(path: str) -> str:
 def raw_url(path: str) -> str:
     """The URL of the source of a note or report."""
     s = site()
-    return s.base + quote(source_file(path)) if s.static else s.base + quote(path) + "?raw=1"
+    return s.base + quote(text_file(path)) if s.static else s.base + quote(path) + "?raw=1"

@@ -15,8 +15,8 @@ tags: [hooks]
 
 # Hooks
 
-See [[Other]], [the report](../Research/plan.mdk#goal), [the site](https://example.com/a.md)
-and [a local file](file:///etc/hosts).
+See [[Other]], [the report](../Research/plan.mdk#goal), [the site](https://example.com/a.md),
+[the data](../Research/data.csv) and [a local file](file:///etc/hosts).
 """
 
 REPORT = """---
@@ -40,6 +40,7 @@ def vault(tmp_path: Path) -> Path:
     (v / "Notes" / "Other.md").write_text("# Other\n\nwordinbody\n", encoding="utf-8")
     (v / "Research" / "plan.mdk").write_text(REPORT, encoding="utf-8")
     (v / "Research" / "chart.png").write_bytes(b"\x89PNG")
+    (v / "Research" / "data.csv").write_text("a,b\n1,2\n", encoding="utf-8")
     return v
 
 
@@ -54,7 +55,7 @@ def hrefs(page: Path) -> list[str]:
 def test_writes_pages_sources_folders_and_assets(vault, tmp_path):
     out = tmp_path / "site"
     result = run(vault, out)
-    assert (result.pages, result.files) == (3, 4)
+    assert (result.pages, result.files) == (3, 5)
     for rel in [
         "index.html",
         ".nojekyll",
@@ -71,6 +72,8 @@ def test_writes_pages_sources_folders_and_assets(vault, tmp_path):
         "vault/Research/plan.mdk.txt",
         "vault/Research/plan.mdk.html",
         "vault/Research/chart.png",
+        "vault/Research/data.csv",
+        "vault/Research/data.csv.txt",
     ]:
         assert (out / rel).is_file(), rel
     assert not (out / "_kura/assets/index.html").exists()  # templates stay home
@@ -90,6 +93,9 @@ def test_links_point_at_the_built_pages_under_the_base(vault, tmp_path):
     assert "/kura/_kura/assets/style.css" in note
     assert "/kura/vault/Notes/Other.md.html" in note  # [[Other]]
     assert "../Research/plan.mdk.html#goal" in note  # relative link to a report
+    assert "../Research/data.csv.txt" in note  # browsers download .csv but show .txt
+    assert '"href": "/kura/vault/Research/data.csv.txt"' in (out / "_kura/data.js").read_text(encoding="utf-8")
+    assert (out / "vault/Research/data.csv.txt").read_bytes() == (vault / "Research/data.csv").read_bytes()
     assert "https://example.com/a.md" in note  # other sites stay as they are
     assert "/kura/vault/Notes/Hooks.md.txt" in note  # Source: a .txt copy, which web servers show as text
     assert "/kura/#search" in note
@@ -178,6 +184,6 @@ def test_normalize_base():
 def test_cli(vault, tmp_path, capsys):
     out = tmp_path / "site"
     assert main(["build", str(vault), "-o", str(out), "--base", "/kura/"]) == 0
-    assert "3 pages, 4 files, served at /kura/" in capsys.readouterr().out
+    assert "3 pages, 5 files, served at /kura/" in capsys.readouterr().out
     assert (out / "vault/Notes/Hooks.md.html").is_file()
     assert main(["build", str(tmp_path / "nope"), "-o", str(out)]) == 2

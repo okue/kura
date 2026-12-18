@@ -80,6 +80,14 @@ def test_html_and_others_are_served_as_is(site):
     assert status == 200 and headers["Content-Disposition"].startswith("attachment")
 
 
+def test_text_files_that_browsers_download_come_as_plain_text(site):
+    for name in ("data.csv", "config.toml"):
+        (site["vault"] / "Research" / name).write_text("a = 1\n", encoding="utf-8")
+        status, headers, body = get(site, url("vault", "Research", name))
+        assert status == 200 and headers["Content-Type"] == "text/plain; charset=utf-8", name
+        assert "Content-Disposition" not in headers and body == b"a = 1\n"
+
+
 def test_head_has_no_body(site):
     status, headers, body = get(site, url("vault", "Research", "20261215_report.html"), method="HEAD")
     assert status == 200 and int(headers["Content-Length"]) > 0 and body == b""
