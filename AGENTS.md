@@ -42,7 +42,9 @@ src/
   server.ts       HTTP routing and responses
   build.ts        kura build: the same pages as a static site
   urls.ts         every URL kura writes into a page (kura serve, or a static build under a base path)
-  scan.ts         the file list, titles, dates, search
+  scan.ts         the file list, titles, dates, the index page's search
+  sections.ts     pages split into sections at h1 to h3 (kura search, kura show)
+  search.ts       kura search: the query, BM25 ranking, the section cache in ~/.cache/kura/search
   render-md.ts    .md notes → HTML
   mdk.ts          .mdk reports → HTML, and the rules they follow
   markdown.ts     markdown-it plugins: front matter, callouts, spans, task lists, anchors
@@ -66,6 +68,8 @@ kura must stay fast with tens of thousands of files (measured: 10k files, warm r
   `derived(root, name, fn)` for values computed from the file list.
 - Per-file work goes through `cached(kind, path, fn)` (kept until the file's mtime or size changes).
 - Parse YAML with `loadYaml` in `scan.ts`.
+- `kura search` keeps the sections of every page in a cache file per root. Bump `CACHE_VERSION` in `search.ts`
+  whenever `pageSections` returns something different, or old caches keep the old sections.
 
 ## Conventions
 

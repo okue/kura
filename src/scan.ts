@@ -343,23 +343,26 @@ export function buildIndex(cfg: Config): { roots: IndexRoot[] } {
 
 const SCRIPT_STYLE_RE = new RegExp(`<(script|style)(?!${W})[\\s\\S]*?</\\1${WS}*>`, "giu");
 
+/** Markdown (.md, or .mdk with report: true) without front matter, link syntax and markers, on one line. */
+export function markdownText(raw: string, report = false): string {
+  raw = splitFrontMatter(raw)[1];
+  raw = raw.replace(/!?\[\[([^\]|]*\|)?([^\]]*)\]\]/g, "$2"); // [[name|alias]] → alias
+  raw = raw.replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1"); // [text](url) → text
+  if (report) raw = raw.replace(MD_ATTR_SPAN_RE, "$1").replace(TAG_RE, " ");
+  raw = raw.replace(MD_LINE_MARK_RE, ""); // headings, quotes, callouts and list markers
+  raw = raw.replace(MD_TABLE_RULE_RE, "").replaceAll("|", " ");
+  raw = raw.replace(MD_EMPHASIS_RE, "");
+  return oneLine(raw);
+}
+
 /** The searchable text: HTML without tags, Markdown without front matter and link syntax. */
 export function plainText(p: string): string {
-  let raw = readText(p);
+  const raw = readText(p);
   const ext = suffix(p).toLowerCase();
   if (ext === ".html" || ext === ".htm") {
-    raw = raw.replace(SCRIPT_STYLE_RE, " ");
-    raw = unescapeHtml(raw.replace(TAG_RE, " "));
-  } else {
-    raw = splitFrontMatter(raw)[1];
-    raw = raw.replace(/!?\[\[([^\]|]*\|)?([^\]]*)\]\]/g, "$2"); // [[name|alias]] → alias
-    raw = raw.replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1"); // [text](url) → text
-    if (ext === ".mdk") raw = raw.replace(MD_ATTR_SPAN_RE, "$1").replace(TAG_RE, " ");
-    raw = raw.replace(MD_LINE_MARK_RE, ""); // headings, quotes, callouts and list markers
-    raw = raw.replace(MD_TABLE_RULE_RE, "").replaceAll("|", " ");
-    raw = raw.replace(MD_EMPHASIS_RE, "");
+    return oneLine(unescapeHtml(raw.replace(SCRIPT_STYLE_RE, " ").replace(TAG_RE, " ")));
   }
-  return oneLine(raw);
+  return markdownText(raw, ext === ".mdk");
 }
 
 export interface CorpusDoc {
@@ -393,13 +396,13 @@ const isHigh = (c: number) => c >= 0xd800 && c <= 0xdbff;
 const isLow = (c: number) => c >= 0xdc00 && c <= 0xdfff;
 
 /** The index n characters (code points) before i in s. */
-function charsBefore(s: string, i: number, n: number): number {
+export function charsBefore(s: string, i: number, n: number): number {
   for (; n > 0 && i > 0; n--) i -= i >= 2 && isLow(s.charCodeAt(i - 1)) && isHigh(s.charCodeAt(i - 2)) ? 2 : 1;
   return i;
 }
 
 /** The index n characters (code points) after i in s. */
-function charsAfter(s: string, i: number, n: number): number {
+export function charsAfter(s: string, i: number, n: number): number {
   for (; n > 0 && i < s.length; n--) i += isHigh(s.charCodeAt(i)) && isLow(s.charCodeAt(i + 1)) ? 2 : 1;
   return i;
 }

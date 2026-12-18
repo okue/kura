@@ -1,6 +1,6 @@
 ---
 name: kura
-description: "Write research or design reports as .mdk (Markdown for kura) — tables, callouts, mermaid and hand-drawn SVG with a fixed look and no CSS — then read them in kura or export them as one self-contained HTML file. Use it when asked for a kura or .mdk report (\"write it with kura\", \"as an .mdk\", \"/kura\"), or when your instructions make kura the default for reports; otherwise do not use it every time you make HTML."
+description: "Write research or design reports as .mdk (Markdown for kura) — tables, callouts, mermaid and hand-drawn SVG with a fixed look and no CSS — then read them in kura or export them as one self-contained HTML file. Use it when asked for a kura or .mdk report (\"write it with kura\", \"as an .mdk\", \"/kura\"), or when your instructions make kura the default for reports; otherwise do not use it every time you make HTML. Also use it to find earlier reports and notes (kura search) before researching a topic again."
 ---
 
 # kura
@@ -21,6 +21,21 @@ kura extract report.html [-o report.mdk]     # recover the .mdk embedded in an e
 - `--embed` puts relative audio and images (the `src` of `<audio>`, `<img>`, ...) into the HTML, so one file is enough to share. Paths are relative to the HTML being written. The `.mdk` keeps the paths.
 - The `.mdk` source is embedded in the HTML (not shown). To change an exported report, `kura extract` it, edit, and export again. Do not edit the HTML by hand: the TOC, ids and diagrams would drift.
 - Every part is shown in `examples/catalog.mdk`. Open it in kura, or `kura export examples/catalog.mdk --open`.
+
+## Finding earlier reports
+
+Before researching a topic, look for what was written before. Read only the sections you need, not whole files:
+
+```bash
+kura search cache latency           # sections that contain every word, best first
+kura show PATH --outline            # the sections of one page, with their lines and sizes
+kura show PATH:21-48                # those lines; PATH:21 prints the section around line 21
+```
+
+- Each hit is `PATH:START-END  Title › Heading`, then the date and a snippet. `kura show` takes PATH as printed (`root/path`, or `./path` with `--root`). HTML pages print as text.
+- Query: words (an English word also matches longer words it starts: `cach` finds `cache`), `"a phrase"`, `-word` to leave out, `tag:x`, `type:x`, `in:root/folder`, `after:2026-12-01`, `before:2026-12-01`.
+- It searches the folders in kura's config; `--root DIR` searches a folder instead. `-n 20` lists more, `--json` adds file paths and URLs.
+- Exit code 1 means nothing matched: try fewer or other words.
 
 ## Writing
 

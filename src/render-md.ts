@@ -7,12 +7,12 @@ import type { StateInline, Token } from "markdown-it";
 import MarkdownIt from "markdown-it";
 import footnote from "markdown-it-footnote";
 import type { Config, FileEntry, Root } from "./config.ts";
-import { anchorsPlugin, calloutRule, noteTaskListPlugin } from "./markdown.ts";
+import { anchorsPlugin, calloutRule, type HeadingInfo, noteTaskListPlugin } from "./markdown.ts";
 import { asset, crumbs, fill } from "./pages.ts";
 import { asList, asStr, backlinks, derived, localUrl, splitFrontMatter } from "./scan.ts";
 import { t } from "./text.ts";
 import * as urls from "./urls.ts";
-import { escapeHtml, quote, readText, stem, strip, suffix, unquote, W, WS } from "./util.ts";
+import { escapeHtml, oneLine, quote, readText, stem, strip, suffix, unquote, W, WS } from "./util.ts";
 
 const IMAGE_EXTS = new Set([".png", ".jpg", ".jpeg", ".gif", ".svg", ".webp"]);
 
@@ -159,6 +159,32 @@ export function renderMarkdown(text: string, root: Root, cfg: Config): [string, 
     }
   });
   return [MD.renderer.render(tokens, MD.options, env), toc, env];
+}
+
+/** The headings of a note, with the ids the rendered page gives them. Lines count from the top of the file. */
+export function noteHeadings(text: string): HeadingInfo[] {
+  const body = splitFrontMatter(text)[1];
+  const offset = text.slice(0, text.length - body.length).split("\n").length - 1;
+  // Links are not resolved here: only the text of the headings is needed.
+  const env = { lookup: new Map<string, string>(), root: null } as unknown as NoteEnv;
+  const tokens = MD.parse(body, env);
+  return tokens.flatMap((tok, i) =>
+    tok.type === "heading_open" && tok.map
+      ? [
+          {
+            level: Number(tok.tag[1]),
+            text: oneLine(
+              (tokens[i + 1].children ?? [])
+                .filter((c) => c.type === "text" || c.type === "code_inline")
+                .map((c) => c.content)
+                .join(""),
+            ),
+            id: String(tok.attrGet("id") ?? ""),
+            line: tok.map[0] + offset,
+          },
+        ]
+      : [],
+  );
 }
 
 /**

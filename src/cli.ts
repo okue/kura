@@ -7,14 +7,25 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import * as build from "./build.ts";
-import { Config, ConfigError, defaultConfigPath, exampleConfig, loadConfig, makeRoots, Settings } from "./config.ts";
+import {
+  Config,
+  ConfigError,
+  defaultConfigPath,
+  exampleConfig,
+  loadConfig,
+  makeRoots,
+  type Root,
+  Settings,
+} from "./config.ts";
 import * as mdk from "./mdk.ts";
 import { pageKind, warm } from "./scan.ts";
+import { formatJson, formatText, loadDocs, parseQuery, search } from "./search.ts";
+import { htmlSections, pageSections } from "./sections.ts";
 import { startServer } from "./server.ts";
 import * as service from "./service.ts";
 import * as skill from "./skill.ts";
 import { normalizeBase } from "./urls.ts";
-import { isDir, readTextStrict, tilde, UserError, writeText } from "./util.ts";
+import { expandUser, isDir, isFile, readText, readTextStrict, tilde, UserError, writeText } from "./util.ts";
 import { VERSION } from "./version.ts";
 
 /** Where the command writes. Tests swap these to read what it printed. */
@@ -26,11 +37,12 @@ const say = (s: string) => io.out(`${s}\n`);
 const warn = (s: string) => io.err(`${s}\n`);
 
 const DESCRIPTION = `kura serves the notes in your folders — Markdown (.md), reports (.mdk) and HTML — on
-http://127.0.0.1:8780/, one folder tree for all of them.
+http://127.0.0.1:8780/, one folder tree for all of them, and finds sections of them for you and your agents.
 
   kura serve                  serve the roots in the config file
   kura serve ~/notes ~/work   serve these folders (or just: kura ~/notes ~/work)
   kura init ~/notes ~/work    write a config file with these folders
+  kura search cache latency   find sections; kura show PATH:LINES prints one
 `;
 
 interface Option {
@@ -38,6 +50,8 @@ interface Option {
   short?: string;
   help: string;
   meta?: string;
+  /** May be given more than once. */
+  multiple?: boolean;
 }
 
 interface Positional {
@@ -114,6 +128,41 @@ const COMMANDS: Record<string, Command> = {
       open: { type: "boolean", help: "open the result in a browser" },
     },
     run: cmdExport,
+  },
+  search: {
+    help: "find sections of the pages in the roots",
+    description:
+      "Find the sections (h1 to h3) that contain every word, best first, two lines each: " +
+      "PATH:LINES with the headings, then the date and a snippet. " +
+      'Query: words (an English word also matches words it starts), "a phrase", -word to leave out, ' +
+      "tag:x, type:x, in:root/folder, after:2026-12-01, before:2026-12-01. " +
+      "Exits with 1 when nothing matches.",
+    positionals: [{ name: "query", nargs: "+", help: "words and filters" }],
+    options: {
+      limit: { type: "string", short: "n", help: "how many sections to list (default: 10)", meta: "N" },
+      json: { type: "boolean", help: "print JSON, with the file path and the URL of each section" },
+      root: {
+        type: "string",
+        help: "search this folder instead of the roots in the config (repeatable)",
+        meta: "DIR",
+        multiple: true,
+      },
+      config: CONFIG,
+    },
+    run: cmdSearch,
+  },
+  show: {
+    help: "print a page, one section of it, or its outline",
+    description:
+      "TARGET is a path from kura search (root/path, or ./path), or any file path, with an optional " +
+      ":START-END (those lines) or :LINE (the section that contains it). " +
+      "Markdown is printed as written; HTML as text, with its headings marked.",
+    positionals: [{ name: "target", nargs: "1", help: "PATH, PATH:START-END or PATH:LINE" }],
+    options: {
+      outline: { type: "boolean", help: "list the sections with their lines and sizes" },
+      config: CONFIG,
+    },
+    run: cmdShow,
   },
   lint: {
     help: "check .mdk reports without writing anything",
@@ -208,11 +257,12 @@ function globalHelp(): string {
 class UsageError extends Error {}
 
 function parse(cmd: Command, argv: string[]): Args | "help" {
-  const options: Record<string, { type: "string" | "boolean"; short?: string }> = {
+  const options: Record<string, { type: "string" | "boolean"; short?: string; multiple?: boolean }> = {
     help: { type: "boolean", short: "h" },
   };
-  for (const [long, o] of Object.entries(cmd.options))
-    options[long] = o.short ? { type: o.type, short: o.short } : { type: o.type };
+  for (const [long, o] of Object.entries(cmd.options)) {
+    options[long] = { type: o.type, ...(o.short ? { short: o.short } : {}), ...(o.multiple ? { multiple: true } : {}) };
+  }
   let parsed: ReturnType<typeof parseArgs>;
   try {
     parsed = parseArgs({ args: argv, options, allowPositionals: true, strict: true });
@@ -468,6 +518,133 @@ function cmdExtract(args: Args): number {
   } else {
     io.out(text);
   }
+  return 0;
+}
+
+// ---------------------------------------------------------------- search and show
+
+/** A folder as the output names it: from here (./notes) when it is below this folder. */
+function fromHere(dir: string): string {
+  const rel = path.relative(process.cwd(), dir);
+  if (!rel) return ".";
+  return rel.startsWith("..") || path.isAbsolute(rel) ? rel : `./${rel}`;
+}
+
+function cmdSearch(args: Args): number {
+  const query = (args.query as string[]).join(" ");
+  const limit = args.limit === undefined ? 10 : Number(args.limit);
+  if (!Number.isInteger(limit) || limit < 1) throw new UserError(`argument --limit: invalid value: '${args.limit}'`);
+  const roots = folderRoots((args.root as string[] | undefined) ?? []);
+  const prefixes = new Map<Root, string>();
+  let cfg: Config;
+  let port: number | null = null;
+  if (roots.length) {
+    cfg = new Config(roots);
+    for (const r of roots) prefixes.set(r, fromHere(r.path));
+  } else {
+    const file = configPath(args);
+    if (!fs.existsSync(file)) {
+      warn(
+        `kura: no config file at ${tilde(file)}.\n` +
+          "  Search folders directly:  kura search WORDS --root ~/notes\n" +
+          "  Or write a config:        kura init ~/notes ~/reports",
+      );
+      return 2;
+    }
+    cfg = loadConfig(file);
+    port = cfg.port;
+  }
+  const q = parseQuery(query);
+  const filtered = q.tags.length + q.notTags.length + q.types.length + q.notTypes.length + q.within.length;
+  if (!q.terms.length && !filtered && !q.after && !q.before && !q.notWithin.length) {
+    throw new UserError("give words to search for, or a filter such as tag:x");
+  }
+  const result = search(loadDocs(cfg), q, limit);
+  if (args.json) io.out(formatJson(result, query, prefixes, port));
+  else if (result.hits.length) io.out(formatText(result, limit, prefixes));
+  else warn(`no sections match: ${query}`);
+  return result.hits.length ? 0 : 1;
+}
+
+/** The file a `kura show` target names: a path from kura search (root/path), or a file path. */
+function findFile(name: string, cfg: Config | null): string | null {
+  const local = /^(?:\.{1,2}\/|\/|~)/.test(name);
+  if (!local && cfg) {
+    const cut = name.indexOf("/");
+    const root = cut > 0 ? cfg.root(name.slice(0, cut)) : undefined;
+    const found = root?.find(name.slice(cut + 1));
+    if (found && isFile(found)) return found;
+  }
+  const file = path.resolve(expandUser(name));
+  return isFile(file) ? file : null;
+}
+
+function locate(target: string, cfg: Config | null): [file: string, start: number | null, end: number | null] {
+  const whole = findFile(target, cfg);
+  if (whole) return [whole, null, null];
+  const m = /^(.*):(\d+)(?:-(\d+))?$/.exec(target);
+  const file = m ? findFile(m[1], cfg) : null;
+  if (!m || !file) throw new UserError(`no such file: ${target}`);
+  const start = Number(m[2]);
+  const end = m[3] === undefined ? null : Number(m[3]);
+  if (start < 1 || (end !== null && end < start)) throw new UserError(`bad line range: ${target}`);
+  return [file, start, end];
+}
+
+function cmdShow(args: Args): number {
+  const target = String(args.target);
+  const file = configPath(args);
+  const cfg = fs.existsSync(file) ? loadConfig(file, false) : null;
+  const [found, from, to] = locate(target, cfg);
+  const kind = pageKind(found);
+  const doc = kind ? pageSections(found) : null;
+  let start = from;
+  let end = to;
+  if (start !== null && end === null) {
+    // :LINE is the section that contains it (in other files, that line)
+    const section = doc?.sections.findLast((s) => s.start <= (start as number));
+    [start, end] = section && section.end >= start ? [section.start, section.end] : [start, start];
+  }
+
+  if (args.outline) {
+    if (!doc) throw new UserError(`${target}: only .md, .mdk and .html files have sections`);
+    const raw = readText(found);
+    const lines = raw.split("\n").length - (raw.endsWith("\n") ? 1 : 0);
+    say(`${doc.title} · ${doc.kind} · ${doc.date} · ${lines} lines`);
+    for (const s of doc.sections) {
+      if (start !== null && (s.end < start || s.start > (end as number))) continue;
+      const name = s.heading.length
+        ? s.heading[s.heading.length - 1]
+        : s.level
+          ? doc.title
+          : "(before the first heading)";
+      const indent = "  ".repeat(Math.max(0, s.heading.length - 1));
+      const size = s.text.length ? `  (${s.text.length} chars)` : "";
+      say(`${`${s.start}-${s.end}`.padEnd(10)} ${indent}${name}${size}`);
+    }
+    return 0;
+  }
+
+  const raw = readText(found);
+  if (kind === "html") {
+    // HTML as text: the sections that overlap the lines, each under its heading
+    const title = doc?.title ?? "";
+    const parts = htmlSections(raw, title)
+      .filter((s) => start === null || !(s.end < start || s.start > (end as number)))
+      .map((s) => {
+        const name = s.heading.length ? s.heading[s.heading.length - 1] : s.level ? title : "";
+        const head = name ? `${"#".repeat(Math.max(1, s.level))} ${name}\n` : "";
+        return `${head}${s.pretty}`.trimEnd();
+      });
+    io.out(parts.length ? `${parts.join("\n\n")}\n` : "");
+    return 0;
+  }
+  if (start === null) {
+    io.out(raw);
+    return 0;
+  }
+  const all = raw.split("\n");
+  io.out(`${all.slice(start - 1, end as number).join("\n")}\n`);
   return 0;
 }
 

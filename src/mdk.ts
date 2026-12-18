@@ -25,6 +25,7 @@ import {
   CALLOUT_GROUP_OF,
   calloutRule,
   frontMatterPlugin,
+  type HeadingInfo,
   spanPlugin,
   tableCellLinesPlugin,
   taskListPlugin,
@@ -396,6 +397,26 @@ function buildMd(): { md: MarkdownIt; rejected: string[] } {
   md.renderer.rules.table_open = () => '<div class="table-wrap"><table>\n';
   md.renderer.rules.table_close = () => "</table></div>\n";
   return { md, rejected };
+}
+
+let headingMd: MarkdownIt | undefined;
+
+/** The headings of an .mdk report, with the ids the rendered page gives them. */
+export function reportHeadings(text: string): HeadingInfo[] {
+  headingMd ??= buildMd().md;
+  const tokens = headingMd.parse(text, {});
+  return tokens.flatMap((tok, i) =>
+    tok.type === "heading_open" && tok.map
+      ? [
+          {
+            level: Number(tok.tag[1]),
+            text: plainText(tokens[i + 1].children),
+            id: String(tok.attrGet("id") ?? ""),
+            line: tok.map[0],
+          },
+        ]
+      : [],
+  );
 }
 
 function embedSource(text: string): string {

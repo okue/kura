@@ -12,6 +12,8 @@ everything it wrote. The command is `kura` (蔵, a traditional Japanese storehou
 - **Read them where they are.** Put the reports in a folder kura serves and read them at `http://127.0.0.1:8780/`,
   next to your Markdown notes and the HTML your agents wrote before. `kura export` makes one self-contained HTML file
   to hand over.
+- **Find them again, in a few lines.** `kura search` lists the matching sections as `PATH:LINES  Title › Heading`,
+  and `kura show PATH:LINES` prints just that section, so an agent reuses earlier work without reading whole files.
 
 Try it without installing: [a sample report](https://okue.github.io/kurabako/reports/2026-12/20261212_cache-comparison.mdk.html),
 [every part](https://okue.github.io/kurabako/demo/catalog.mdk.html) and [the whole demo](https://okue.github.io/kurabako/).
@@ -60,6 +62,39 @@ it.
 > [!NOTE]
 > GitHub does not render `.mdk` files as Markdown; it shows the source. The syntax degrades gracefully, though:
 > tables, lists, code and mermaid read fine, while `[text]{.ok}` spans and kura's callout colors do not.
+
+## Finding them again: `kura search`
+
+```console
+$ kura search cache cold start
+demo/reports/2026-12/20261212_cache-comparison.mdk:32-38  Cache options for the API › 3. Risks › Cold start
+  2026-12-12 · The first requests after a deploy miss the cache.
+1 of 1 section in 1 page. Read one: kura show PATH:LINES
+
+$ kura show demo/reports/2026-12/20261212_cache-comparison.mdk --outline
+Cache options for the API · mdk · 2026-12-12 · 44 lines
+6-10       Cache options for the API  (91 chars)
+11-18      1. Options  (167 chars)
+19-26      2. How B fits  (87 chars)
+27-31      3. Risks
+32-38        Cold start  (49 chars)
+39-44        Stale data  (42 chars)
+
+$ kura show demo/reports/2026-12/20261212_cache-comparison.mdk:32-38   # just that section
+```
+
+Paths are `ROOT/path` for the roots in the config (here a root named `demo`).
+
+- **Sections, not files.** Pages are split at their h1 to h3 headings; each hit is two lines, about 3 KB for ten.
+  `kura show` prints the outline of a page or the lines of one section (HTML pages as text).
+- **Every word must match**, in the section or in its page's title, tags and path. Japanese and other text without
+  spaces matches anywhere; an English word matches the words it starts (`cach` finds `cache`). Full-width and
+  half-width letters match alike.
+- **Ranked** with BM25: the title, headings, tags and path count more than the body. At most three sections of one
+  page are listed.
+- **Filters**: `"a phrase"`, `-word`, `tag:x`, `type:x`, `in:root/folder`, `after:2026-12-01`, `before:2026-12-01`.
+- `--json` for programs, `-n N` for more results, `--root DIR` to search a folder that is not in the config.
+  Pages are read once and kept in `~/.cache/kura/search`; later searches read only the files that changed.
 
 ## Reading them: `kura serve`
 
@@ -134,6 +169,8 @@ Notes can link to local files outside the roots with `file://` links; kura serve
 | `kura lint SRC.mdk...` | Check `.mdk` reports |
 | `kura export SRC.mdk [-o OUT] [--embed] [--open]` | Write an `.mdk` report as one HTML file |
 | `kura extract SRC.html [-o OUT]` | Get the `.mdk` source back from an exported report |
+| `kura search QUERY... [-n N] [--json] [--root DIR]` | Find sections of the pages in the roots |
+| `kura show PATH[:START-END] [--outline]` | Print a page, one section of it, or its outline |
 | `kura skill install \| uninstall [--claude] [--codex] [--force]` | Install the `.mdk` writing guide as an agent skill |
 | `kura serve [ROOT...] [--port N] [--host H] [--open]` | Serve the roots in the config, or these folders (`kura ROOT...` for short) |
 | `kura build [ROOT...] [-o OUT] [--base PATH]` | Write the roots as a static site (default `./site`) |
@@ -141,7 +178,7 @@ Notes can link to local files outside the roots with `file://` links; kura serve
 | `kura init [ROOT...] [--force]` | Write a config file |
 | `kura service install \| uninstall \| restart \| status \| logs` | Run kura in the background (macOS) |
 
-`serve`, `build`, `check`, `init` and `service` take `--config PATH`.
+`serve`, `build`, `check`, `init`, `search`, `show` and `service` take `--config PATH`.
 
 ## License
 

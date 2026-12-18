@@ -381,6 +381,14 @@ export function spanPlugin(md: MarkdownIt): void {
 
 // ---------------------------------------------------------------- heading ids in notes
 
+/** A heading of a page: level (1-6), text, id in the page, and the line it starts on (from 0). */
+export interface HeadingInfo {
+  level: number;
+  text: string;
+  id: string;
+  line: number;
+}
+
 /** Give h1 to h4 ids made by slug, numbered when two headings give the same one. */
 export function anchorsPlugin(md: MarkdownIt, slug: (title: string) => string): void {
   md.core.ruler.push("anchor", (state) => {
