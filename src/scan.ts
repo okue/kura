@@ -1,4 +1,4 @@
-// Scanning the roots: the file list behind the index page, titles and dates, and full-text search.
+// Scanning the roots: the file list behind the index page, titles, dates and links.
 
 import fs from "node:fs";
 import path from "node:path";
@@ -23,7 +23,6 @@ import {
   W,
   WS,
   within,
-  words,
 } from "./util.ts";
 
 /** The three formats kura lists and renders. Every other file is served as is. */
@@ -339,9 +338,7 @@ export function buildIndex(cfg: Config): { roots: IndexRoot[] } {
   return { roots };
 }
 
-// ---------------------------------------------------------------- search
-
-const SCRIPT_STYLE_RE = new RegExp(`<(script|style)(?!${W})[\\s\\S]*?</\\1${WS}*>`, "giu");
+// ---------------------------------------------------------------- text
 
 /** Markdown (.md, or .mdk with report: true) without front matter, link syntax and markers, on one line. */
 export function markdownText(raw: string, report = false): string {
@@ -353,76 +350,6 @@ export function markdownText(raw: string, report = false): string {
   raw = raw.replace(MD_TABLE_RULE_RE, "").replaceAll("|", " ");
   raw = raw.replace(MD_EMPHASIS_RE, "");
   return oneLine(raw);
-}
-
-/** The searchable text: HTML without tags, Markdown without front matter and link syntax. */
-export function plainText(p: string): string {
-  const raw = readText(p);
-  const ext = suffix(p).toLowerCase();
-  if (ext === ".html" || ext === ".htm") {
-    return oneLine(unescapeHtml(raw.replace(SCRIPT_STYLE_RE, " ").replace(TAG_RE, " ")));
-  }
-  return markdownText(raw, ext === ".mdk");
-}
-
-export interface CorpusDoc {
-  path: string;
-  text: string;
-}
-
-/** The plain text of every page: what search() looks through, and what a static build searches in the browser. */
-export function searchCorpus(cfg: Config): CorpusDoc[] {
-  const out: CorpusDoc[] = [];
-  for (const root of cfg.roots) {
-    if (!isDir(root.path)) continue;
-    for (const [p, rel] of files(root)) {
-      if (!pageKind(p)) continue;
-      try {
-        out.push({ path: `${root.name}/${rel}`, text: cached("plain", p, plainText) });
-      } catch {
-        // deleted while scanning
-      }
-    }
-  }
-  return out;
-}
-
-/**
- * Files in any root whose text contains every word of q, ignoring case.
- *
- * index.js does the same for a static build (searchCorpus); keep the two alike.
- */
-const isHigh = (c: number) => c >= 0xd800 && c <= 0xdbff;
-const isLow = (c: number) => c >= 0xdc00 && c <= 0xdfff;
-
-/** The index n characters (code points) before i in s. */
-export function charsBefore(s: string, i: number, n: number): number {
-  for (; n > 0 && i > 0; n--) i -= i >= 2 && isLow(s.charCodeAt(i - 1)) && isHigh(s.charCodeAt(i - 2)) ? 2 : 1;
-  return i;
-}
-
-/** The index n characters (code points) after i in s. */
-export function charsAfter(s: string, i: number, n: number): number {
-  for (; n > 0 && i < s.length; n--) i += isHigh(s.charCodeAt(i)) && isLow(s.charCodeAt(i + 1)) ? 2 : 1;
-  return i;
-}
-
-export function search(cfg: Config, q: string): { path: string; snippet: string }[] {
-  const terms = words(q.toLowerCase());
-  if (!terms.length) return [];
-  const results: { path: string; snippet: string }[] = [];
-  for (const doc of searchCorpus(cfg)) {
-    const text = doc.text;
-    const low = text.toLowerCase();
-    if (!terms.every((t) => low.includes(t))) continue;
-    // 40 characters before the first word and 100 from it, counted in characters so an emoji is never cut in half.
-    const i = low.indexOf(terms[0]);
-    const start = charsBefore(text, i, 40);
-    const end = charsAfter(text, i, 100);
-    const snippet = (start ? "…" : "") + text.slice(start, end) + (end < text.length ? "…" : "");
-    results.push({ path: doc.path, snippet });
-  }
-  return results;
 }
 
 // ---------------------------------------------------------------- file:// links
@@ -511,27 +438,6 @@ export function backlinks(root: Root, rel: string, byName?: Map<string, string[]
   if (found.size < 2) return [...found];
   const order = derived(root, "order", (fs2) => new Map(fs2.map(([, r], i) => [r, i])));
   return [...found].sort((a, b) => (order.get(a) ?? 0) - (order.get(b) ?? 0));
-}
-
-// ---------------------------------------------------------------- warming up
-
-/** Fill the caches a little at a time, so the first index and search are fast too and requests are not held up. */
-export async function warm(cfg: Config): Promise<void> {
-  const pause = () => new Promise((r) => setImmediate(r));
-  for (const root of cfg.roots) {
-    if (!isDir(root.path)) continue;
-    let n = 0;
-    for (const [p] of files(root)) {
-      if (!pageKind(p)) continue;
-      try {
-        cached("info", p, pageInfo);
-        cached("plain", p, plainText);
-      } catch {
-        // deleted meanwhile
-      }
-      if (++n % 50 === 0) await pause();
-    }
-  }
 }
 
 /**

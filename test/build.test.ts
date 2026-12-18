@@ -2,9 +2,11 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
+import * as rank from "../assets/rank.js";
 import * as build from "../src/build.ts";
 import { main } from "../src/cli.ts";
 import { Config, ConfigError, makeRoots } from "../src/config.ts";
+import { parseQuery, search, serverDocs } from "../src/search.ts";
 import * as urls from "../src/urls.ts";
 import { capture } from "./cli-helpers.ts";
 import { tmpDir, write } from "./helpers.ts";
@@ -61,7 +63,8 @@ test("writes pages, sources, folders and assets", () => {
     "favicon.svg",
     "_kura/assets/style.css",
     "_kura/assets/index.js",
-    "_kura/search.json",
+    "_kura/assets/rank.js",
+    "_kura/sections.json",
     "_kura/data.js",
     "vault/index.html",
     "vault/Notes/index.html",
@@ -77,16 +80,53 @@ test("writes pages, sources, folders and assets", () => {
     assert.ok(fs.statSync(path.join(out, rel)).isFile(), rel);
   }
   assert.ok(!fs.existsSync(path.join(out, "_kura/assets/index.html"))); // templates stay home
+  assert.ok(!fs.existsSync(path.join(out, "_kura/assets/rank.d.ts")));
   // Every index page loads the one file list instead of carrying a copy.
   const folderIndex = read(path.join(out, "vault/Notes/index.html"));
   assert.equal(folderIndex, read(path.join(out, "index.html")));
   assert.ok(!folderIndex.includes("const DATA") && folderIndex.includes('<script src="/_kura/data.js"></script>'));
-  const corpus: { path: string; text: string }[] = JSON.parse(read(path.join(out, "_kura/search.json")));
+  // The sections of every page, for the search that runs in the browser: [level, heading, id, start, end, text]
+  const index: { path: string; href: string; sections: [number, string[], string, number, number, string][] }[] =
+    JSON.parse(read(path.join(out, "_kura/sections.json")));
   assert.deepEqual(
-    new Set(corpus.map((d) => d.path)),
+    new Set(index.map((d) => d.path)),
     new Set(["vault/Notes/Hooks.md", "vault/Notes/Other.md", "vault/Research/plan.mdk"]),
   );
-  assert.ok(corpus.some((d) => d.text.includes("wordinbody")));
+  const hooks = index.find((d) => d.path === "vault/Notes/Hooks.md");
+  assert.equal(hooks?.href, "/vault/Notes/Hooks.md.html");
+  const other = index.find((d) => d.path === "vault/Notes/Other.md");
+  assert.ok(other?.sections.some((s) => s[5].includes("wordinbody")));
+});
+
+test("the browser search of a static build finds what the server finds", () => {
+  const { tmp, vault } = makeVault();
+  const out = path.join(tmp, "site");
+  run(vault, out, "/kura/");
+  // as index.js reads _kura/sections.json
+  type Packed = [number, string[], string, number, number, string];
+  const pages = (JSON.parse(read(path.join(out, "_kura/sections.json"))) as (rank.RankPage & { href: string })[]).map(
+    (p) => ({
+      ...p,
+      sections: (p.sections as unknown as Packed[]).map(([level, heading, id, start, end, text]) => ({
+        level,
+        heading,
+        id,
+        start,
+        end,
+        text,
+      })),
+    }),
+  );
+  const cfg = new Config(makeRoots([vault]));
+  for (const q of ["goal", "wordinbody", "tag:hooks", "-tag:hooks plan", "in:vault/Research"]) {
+    const here = rank.search(pages, rank.parseQuery(q)).hits.map((h) => h.page.href + rank.anchor(h.section));
+    const server = search(serverDocs(cfg), parseQuery(q)).hits.map(
+      (h) => `/kura/${h.page.path}.html${rank.anchor(h.section)}`,
+    );
+    assert.deepEqual(here, server, q);
+    assert.ok(here.length, q);
+  }
+  assert.ok(rank.search(pages, rank.parseQuery("goal")).hits[0].page.href.endsWith("/vault/Research/plan.mdk.html"));
 });
 
 test("links point at the built pages under the base", () => {

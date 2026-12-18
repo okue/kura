@@ -42,9 +42,9 @@ src/
   server.ts       HTTP routing and responses
   build.ts        kura build: the same pages as a static site
   urls.ts         every URL kura writes into a page (kura serve, or a static build under a base path)
-  scan.ts         the file list, titles, dates, the index page's search
+  scan.ts         the file list, titles, dates, links
   sections.ts     pages split into sections at h1 to h3 (kura search, kura show)
-  search.ts       kura search: the query, BM25 ranking, the section cache in ~/.cache/kura/search
+  search.ts       the pages to search (the cache in ~/.cache/kura/search, or memory under kura serve) and output
   render-md.ts    .md notes → HTML
   mdk.ts          .mdk reports → HTML, and the rules they follow
   markdown.ts     markdown-it plugins: front matter, callouts, spans, task lists, anchors
@@ -54,7 +54,8 @@ src/
   skill.ts        kura skill install: the writing guide for Claude Code and Codex
   text.ts         kura's own UI text
   util.ts         escaping, quoting and Unicode classes, as the Python version had them
-assets/           templates, CSS, JS and the icon
+assets/           templates, CSS, JS and the icon; rank.js matches and ranks sections for the CLI, the server and
+                  the browser alike (plain JavaScript, typed by rank.d.ts)
 test/             node:test tests
 skills/kura/      the .mdk writing guide (an Agent Skill); examples/catalog.mdk in it is a link
 examples/         a sample config, the demo folders and the .mdk parts catalog

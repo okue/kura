@@ -17,7 +17,8 @@ import type { Config, Settings } from "./config.ts";
 import * as pages from "./pages.ts";
 import * as renderMd from "./render-md.ts";
 import { MdkPages } from "./render-mdk.ts";
-import { buildIndex, localLinkTargets, search } from "./scan.ts";
+import { buildIndex, localLinkTargets } from "./scan.ts";
+import * as find from "./search.ts";
 import * as urls from "./urls.ts";
 import { isDir, isFile, quote, readText, repr, suffix, unquote } from "./util.ts";
 import { VERSION } from "./version.ts";
@@ -212,8 +213,16 @@ function route(rawUrl: string, cfg: Config, mdkPages: MdkPages, res: http.Server
 function routeKura(sub: string, query: Map<string, string[]>, cfg: Config, res: http.ServerResponse, head: boolean) {
   if (sub === "api/index") return send(res, head, 200, JSON.stringify(buildIndex(cfg)), JSON_TYPE);
   if (sub === "api/search") {
-    const q = query.get("q")?.[0] ?? "";
-    return send(res, head, 200, JSON.stringify({ results: search(cfg, q) }), JSON_TYPE);
+    // ?q= in the syntax of kura search; ?limit= sections (default 50)
+    let q: find.Query;
+    try {
+      q = find.parseQuery(query.get("q")?.[0] ?? "");
+    } catch (e) {
+      return send(res, head, 400, JSON.stringify({ error: (e as Error).message }), JSON_TYPE);
+    }
+    const limit = Math.min(Math.max(Number(query.get("limit")?.[0]) || 50, 1), 500);
+    const result = find.search(find.isEmpty(q) ? [] : find.serverDocs(cfg), q, limit);
+    return send(res, head, 200, JSON.stringify(find.apiResult(result, q)), JSON_TYPE);
   }
   if (sub === "local") {
     const local = query.get("p")?.[0] ?? "";

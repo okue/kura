@@ -18,8 +18,8 @@ import {
   Settings,
 } from "./config.ts";
 import * as mdk from "./mdk.ts";
-import { pageKind, warm } from "./scan.ts";
-import { formatJson, formatText, loadDocs, parseQuery, search } from "./search.ts";
+import { pageKind } from "./scan.ts";
+import { formatJson, formatText, isEmpty, loadDocs, parseQuery, search, warm } from "./search.ts";
 import { htmlSections, pageSections } from "./sections.ts";
 import { startServer } from "./server.ts";
 import * as service from "./service.ts";
@@ -555,8 +555,7 @@ function cmdSearch(args: Args): number {
     port = cfg.port;
   }
   const q = parseQuery(query);
-  const filtered = q.tags.length + q.notTags.length + q.types.length + q.notTypes.length + q.within.length;
-  if (!q.terms.length && !filtered && !q.after && !q.before && !q.notWithin.length) {
+  if (isEmpty(q) || (!q.terms.length && q.not.length && isEmpty({ ...q, not: [] }))) {
     throw new UserError("give words to search for, or a filter such as tag:x");
   }
   const result = search(loadDocs(cfg), q, limit);

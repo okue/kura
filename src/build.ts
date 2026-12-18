@@ -8,7 +8,7 @@
 //     <out>/<root>/data.csv.txt                         text that browsers download (urls.TEXT_EXTS), as .txt
 //     <out>/<root>/anything else                        copied as is, note.md and data.csv too
 //     <out>/_kura/data.js                               the file list, shared by every index page
-//     <out>/_kura/search.json                           the text of every page, for full-text search
+//     <out>/_kura/sections.json                         the sections of every page, searched in the browser
 //     <out>/_kura/assets/                               CSS and JS
 //     <out>/.nojekyll                                   GitHub Pages: serve the files as they are
 //
@@ -21,7 +21,8 @@ import { type Config, ConfigError } from "./config.ts";
 import * as pages from "./pages.ts";
 import * as renderMd from "./render-md.ts";
 import * as renderMdk from "./render-mdk.ts";
-import { files, linkers, pageKind, searchCorpus } from "./scan.ts";
+import { files, linkers, pageKind } from "./scan.ts";
+import { staticIndex } from "./search.ts";
 import * as urls from "./urls.ts";
 import { byCodePoint, isDir, isFile, repr, resolve, within, writeText } from "./util.ts";
 
@@ -101,7 +102,7 @@ export function build(cfg: Config, out: string, base = "/"): Result {
   fs.cpSync(pages.ASSETS, path.join(target, "_kura", "assets"), {
     recursive: true,
     preserveTimestamps: true,
-    filter: (src) => !src.endsWith(".html"),
+    filter: (src) => !src.endsWith(".html") && !src.endsWith(".d.ts"),
   });
   fs.copyFileSync(path.join(pages.ASSETS, "favicon.svg"), path.join(target, "favicon.svg"));
 
@@ -155,7 +156,7 @@ export function build(cfg: Config, out: string, base = "/"): Result {
         }
       }
     }
-    writeText(path.join(target, "_kura", "search.json"), JSON.stringify(searchCorpus(cfg)));
+    writeText(path.join(target, "_kura", "sections.json"), JSON.stringify(staticIndex(cfg)));
   });
   return result;
 }

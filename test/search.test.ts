@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { beforeEach, test } from "node:test";
+import { anchor } from "../assets/rank.js";
 import { main } from "../src/cli.ts";
 import { Config, makeRoots } from "../src/config.ts";
 import { renderText } from "../src/mdk.ts";
@@ -77,7 +78,7 @@ beforeEach(() => {
 
 const docs = () => loadDocs(new Config(makeRoots([vault])));
 const find = (q: string, limit = 10) => search(docs(), parseQuery(q), limit);
-const found = (q: string) => find(q).hits.map((h) => `${h.doc.rel}:${h.section.start}`);
+const found = (q: string) => find(q).hits.map((h) => `${h.page.rel}:${h.section.start}`);
 
 // ---------------------------------------------------------------- sections
 
@@ -178,7 +179,7 @@ test("a phrase, an excluded word and the filters", () => {
 test("headings and titles count more than the body; a title-only match lists its page once", () => {
   write(path.join(vault, "b.md"), "# Other\n\nRanking appears in the body here, once.\n");
   assert.equal(found("ranking")[0], "research/engines.html:8");
-  const hits = find("compared").hits.filter((h) => h.doc.rel === "research/engines.html");
+  const hits = find("compared").hits.filter((h) => h.page.rel === "research/engines.html");
   assert.equal(hits.length, 1); // three sections match through the title alone
 });
 
@@ -282,4 +283,14 @@ test("kura show: an outline, the section around a line, HTML as text", async () 
   assert.equal(missing, 2);
   assert.match(err, /no such file: v\/nope\.md/);
   assert.equal((await kura("show", "v/notes/Hook notes.md:9-3", "--config", cfg))[0], 2);
+});
+
+test("a result links to its heading: by id, or by the heading's text", () => {
+  const section = { level: 2, heading: ["Plan", "Costs, risks & more"], id: "", start: 1, end: 2, text: "x" };
+  assert.equal(anchor({ ...section, id: "costs-risks" }), "#costs-risks");
+  assert.equal(anchor({ ...section, id: "コスト" }), "#%E3%82%B3%E3%82%B9%E3%83%88");
+  // a text fragment: browsers scroll to the first place the text appears
+  assert.equal(anchor(section), "#:~:text=Costs%2C%20risks%20%26%20more");
+  assert.equal(anchor({ ...section, heading: ["a-b"] }), "#:~:text=a%2Db");
+  assert.equal(anchor({ ...section, heading: [] }), "");
 });

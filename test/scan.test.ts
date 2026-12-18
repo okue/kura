@@ -7,10 +7,10 @@ import {
   backlinks,
   files,
   linkNames,
+  markdownText,
   mdHeading,
   nameDate,
   pageInfo,
-  plainText,
   splitFrontMatter,
 } from "../src/scan.ts";
 import { tmpDir, write } from "./helpers.ts";
@@ -51,11 +51,9 @@ test("page info", () => {
 });
 
 test("plain text drops Markdown syntax", () => {
-  const p = write(
-    path.join(tmpDir(), "a.mdk"),
-    "---\ndate: 2026-12-16\n---\n# Title\n\n> [!tip] Good\n> **bold** `code`\n\n| a | b |\n|---|:-:|\n| [x]{.ok} | y |\n",
-  );
-  assert.equal(plainText(p), "Title Good bold code a b x y");
+  const text =
+    "---\ndate: 2026-12-16\n---\n# Title\n\n> [!tip] Good\n> **bold** `code`\n\n| a | b |\n|---|:-:|\n| [x]{.ok} | y |\n";
+  assert.equal(markdownText(text, true), "Title Good bold code a b x y");
 });
 
 test("the listing follows changes", () => {

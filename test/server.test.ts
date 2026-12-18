@@ -180,18 +180,34 @@ siteTest("/_kura/local serves only linked files", async (site) => {
 
 // ---------------------------------------------------------------- search and reload
 
-siteTest("search reads the body but not scripts", async (site) => {
+siteTest("search finds sections in the body but not in scripts", async (site) => {
+  const found = await json(site, "/_kura/api/search?q=zebra");
   assert.deepEqual(
-    (await json(site, "/_kura/api/search?q=zebra")).results.map((r: { path: string }) => r.path),
+    found.results.map((r: { path: string }) => r.path),
     ["vault/Research/20261215_report.html"],
   );
+  assert.deepEqual(found.terms, ["zebra"]);
   assert.deepEqual((await json(site, "/_kura/api/search?q=notfound")).results, []);
+  assert.deepEqual((await json(site, "/_kura/api/search?q=")).results, []);
+  assert.equal((await get(site, "/_kura/api/search?q=after:soon")).status, 400);
+});
+
+siteTest("search links to the section, and takes filters and a limit", async (site) => {
+  write(
+    path.join(site.vault, "Notes", "long.md"),
+    "# Long\n\n## First part\n\nwidget one\n\n## Second part\n\nwidget two\n",
+  );
+  const found = await json(site, "/_kura/api/search?q=widget%20second");
+  assert.equal(found.results[0].href, "/vault/Notes/long.md#second-part");
+  assert.deepEqual(found.results[0].heading, ["Second part"]);
+  assert.equal((await json(site, "/_kura/api/search?q=widget&limit=1")).results.length, 1);
+  assert.deepEqual((await json(site, "/_kura/api/search?q=widget%20in:vault/Research")).results, []);
 });
 
 siteTest("search snippets never cut a character in half", async (site) => {
   write(path.join(site.vault, "Notes", "emoji.md"), `${"📮".repeat(60)} needle ${"📮".repeat(120)}`);
   const [result] = (await json(site, "/_kura/api/search?q=needle")).results;
-  assert.equal(result.snippet, `…${"📮".repeat(39)} needle ${"📮".repeat(93)}…`);
+  assert.equal(result.snippet, `…${"📮".repeat(19)} needle ${"📮".repeat(53)}…`);
 });
 
 siteTest("the config is read again when it changes", async (site) => {

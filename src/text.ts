@@ -2,7 +2,7 @@
 
 export const TEXT: Record<string, string> = {
   // index page (the whole table is also handed to index.js)
-  search_placeholder: "Search titles, tags and text (⌘K)",
+  search_placeholder: 'Search sections — words, "a phrase", -not, tag:x, type:x, after:2026-12 (/ or ⌘K)',
   all: "All",
   missing: "not found",
   missing_folder: "Folder not found: {path} — check the roots in your config.",
@@ -16,6 +16,17 @@ export const TEXT: Record<string, string> = {
   other_files: "Other files ({n})",
   no_match: "No matching files",
   no_files: "No files",
+  // search results
+  searching: "Searching…",
+  no_sections: "No matching sections",
+  show_more: "Show more",
+  sections_one: "1 section",
+  sections_many: "{n} sections",
+  pages_one: "1 page",
+  pages_many: "{n} pages",
+  found: "{sections} in {pages}",
+  found_top: "Top {shown} of {sections} in {pages}",
+  per_page: "{n} at most from one page",
   // .md pages
   search_link: "Search ⌘K",
   source: "Source",
