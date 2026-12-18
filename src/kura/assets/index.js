@@ -1,6 +1,7 @@
 // The kura index. DATA (roots → folders → files) becomes a folder tree on the left and files on the right.
 // Choosing a folder changes the URL to <base><root>/<dir>/ without a reload. Search and filters live in
-// ?q= ?type= ?tag=. TEXT holds the UI strings (text.py). SITE says where the site starts (base) and whether
+// ?q=, ?type= and one ?tag= per selected tag.
+// TEXT holds the UI strings (text.py). SITE says where the site starts (base) and whether
 // it was written by kura build (static): then full-text search runs here. Each file carries its own href.
 "use strict";
 
@@ -18,7 +19,7 @@ const VIEWABLE = new Set(["svg", "png", "jpg", "jpeg", "gif", "webp", "pdf", "tx
 const FOLDERS = DATA.roots.flatMap((r) =>
   r.folders.map((f) => ({ root: r.name, dir: f.dir, key: f.dir ? `${r.name}/${f.dir}` : r.name, pages: f.pages, others: f.others })));
 
-const state = { focus: "", q: "", type: "", tag: "" };
+const state = { focus: "", q: "", type: "", tags: [] };
 let bodyHits = new Map(); // file → text around the match, from the full-text search
 let seq = 0;
 let timer = null;
@@ -29,12 +30,14 @@ function readLocation() {
   path = path.replace(/(^|\/)index\.html$/, "$1");
   state.focus = path.split("/").filter(Boolean).map(decodeURIComponent).join("/");
   const p = new URLSearchParams(location.search);
-  for (const k of ["q", "type", "tag"]) state[k] = p.get(k) || "";
+  for (const k of ["q", "type"]) state[k] = p.get(k) || "";
+  state.tags = [...new Set(p.getAll("tag").filter(Boolean))];
 }
 
 function urlFor(focus) {
   const p = new URLSearchParams();
-  for (const k of ["q", "type", "tag"]) if (state[k]) p.set(k, state[k]);
+  for (const k of ["q", "type"]) if (state[k]) p.set(k, state[k]);
+  for (const tag of state.tags) p.append("tag", tag);
   const qs = p.toString();
   return focusHref(focus) + (qs ? `?${qs}` : "");
 }
@@ -43,13 +46,13 @@ function urlFor(focus) {
 
 const terms = () => state.q.toLowerCase().split(/\s+/).filter(Boolean);
 const metaMatch = (parts) => { const h = parts.join(" ").toLowerCase(); return terms().every((t) => h.includes(t)); };
-const narrowed = () => !!(state.type || state.tag);
+const narrowed = () => !!(state.type || state.tags.length);
 const filtering = () => terms().length > 0 || narrowed();
 const inFocus = (f) => !state.focus || f.key === state.focus || f.key.startsWith(state.focus + "/");
 const rootInFocus = (r) => !state.focus || r.name === state.focus || state.focus.startsWith(r.name + "/");
 const pageMatch = (p, f) =>
   (!state.type || p.type === state.type) &&
-  (!state.tag || p.tags.includes(state.tag)) &&
+  state.tags.every((tag) => p.tags.includes(tag)) &&
   (!terms().length || metaMatch([p.title, p.name, p.type, f.key, ...p.tags]) || bodyHits.has(p.path));
 const otherMatch = (o, f) => !narrowed() && (!terms().length || metaMatch([o.name, f.key]));
 
@@ -104,26 +107,34 @@ function renderSide() {
   $("#side").innerHTML = out;
 }
 
+function filterButton(key, value, label, cls = "chip") {
+  const active = key === "tag" ? state.tags.includes(value) : state.type === value;
+  return `<button class="${cls}${active ? " active" : ""}" aria-pressed="${active}" data-${key}="${esc(value)}">${label}</button>`;
+}
+
 function renderFilters() {
   // Types and tags (from the front matter of notes) in the chosen folder.
   const pages = FOLDERS.filter(inFocus).flatMap((f) => f.pages);
   const countBy = (key) => {
-    const m = new Map();
+    // Keep active filters removable even after navigating to a folder with no matches.
+    const selected = key === "tags" ? state.tags : (state.type ? [state.type] : []);
+    const m = new Map(selected.map((v) => [v, 0]));
     for (const p of pages) for (const v of [].concat(p[key] || [])) if (v) m.set(v, (m.get(v) || 0) + 1);
     return [...m.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
   };
-  const row = (label, key, entries, cls, prefix = "") => entries.length ? `
+  const row = (label, key, entries, prefix = "") => entries.length ? `
     <div class="label">${esc(label)}</div>
-    <div>${entries.map(([v, c]) => `<button class="${cls}${state[key] === v ? " active" : ""}" data-${key}="${esc(v)}">${prefix}${esc(v)} <span class="count">${c}</span></button>`).join("")}</div>` : "";
+    <div>${entries.map(([v, c]) =>
+      filterButton(key, v, `${prefix}${esc(v)} <span class="count">${c}</span>`)).join("")}</div>` : "";
   $("#filters").innerHTML =
-    row(TEXT.filter_type, "type", countBy("type"), "chip") +
-    row(TEXT.filter_tag, "tag", countBy("tags"), "chip", "#") +
-    (narrowed() ? `<div></div><div><button class="clear" data-clear="1">${esc(TEXT.clear_filters)}</button></div>` : "");
+    row(TEXT.filter_type, "type", countBy("type")) +
+    row(TEXT.filter_tag, "tag", countBy("tags"), "#");
+  $("#clear").hidden = !narrowed();
 }
 
 function chips(p) {
-  return (p.type ? `<button class="badge type-${esc(p.type)}${state.type === p.type ? " active" : ""}" data-type="${esc(p.type)}">${hl(p.type)}</button>` : "") +
-    p.tags.map((t) => `<button class="chip${state.tag === t ? " active" : ""}" data-tag="${esc(t)}">#${hl(t)}</button>`).join("");
+  return (p.type ? filterButton("type", p.type, hl(p.type), `badge type-${esc(p.type)}`) : "") +
+    p.tags.map((t) => filterButton("tag", t, "#" + hl(t))).join("");
 }
 
 function section(f, pages, others, heading = true) {
@@ -237,6 +248,7 @@ async function fetchBody() {
 // ---------------------------------------------------------------- events
 
 const input = $("#q");
+$("#clear").textContent = TEXT.clear_filters;
 
 function go(focus) {
   state.focus = focus;
@@ -255,17 +267,29 @@ document.addEventListener("click", (e) => {
   }
   const b = e.target.closest("[data-type],[data-tag],[data-clear]");
   if (!b) return;
-  if (b.dataset.clear) state.type = state.tag = "";
-  else for (const k of ["type", "tag"]) if (k in b.dataset) state[k] = state[k] === b.dataset[k] ? "" : b.dataset[k];
-  history.replaceState(null, "", urlFor(state.focus));
+  const { type, tag } = b.dataset;
+  if (b.dataset.clear) {
+    state.type = "";
+    state.tags = [];
+  } else if (tag !== undefined) {
+    state.tags = state.tags.includes(tag) ? state.tags.filter((t) => t !== tag) : [...state.tags, tag];
+  } else {
+    state.type = state.type === type ? "" : type;
+  }
+  history.pushState(null, "", urlFor(state.focus));
   render();
 });
 
 window.addEventListener("popstate", () => {
+  const previousQuery = state.q;
   readLocation();
   input.value = state.q;
+  if (previousQuery !== state.q) {
+    clearTimeout(timer);
+    bodyHits.clear();
+    fetchBody();
+  }
   render();
-  fetchBody();
 });
 
 input.addEventListener("input", () => {

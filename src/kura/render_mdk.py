@@ -62,7 +62,8 @@ def inject(page: str, head: str, body: str) -> str:
 def render_page(p: Path, rel: str, root: Root) -> tuple[str, list[tuple[int | None, str]]]:
     """The report with kura's bar (and the rule violations, if any), and the violations."""
     out, report = mdk.render(p)
-    return inject(out, BAR_STYLE, bar_html(root, rel, report.errors)), report.errors
+    icon = f'<link rel="icon" href="{html.escape(urls.url("favicon.svg"))}" type="image/svg+xml">'
+    return inject(out, icon + BAR_STYLE, bar_html(root, rel, report.errors)), report.errors
 
 
 class MdkPages:

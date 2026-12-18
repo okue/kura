@@ -10,6 +10,7 @@ them in one folder tree at `http://127.0.0.1:8780/`.
 - **Three formats.** `.md` notes are rendered (front matter, `[[wikilinks]]`, callouts, mermaid, footnotes,
   backlinks), `.html` files are served as they are, and `.mdk` reports get their own fixed look (see below).
 - **Search and filters.** Titles, tags and full text, plus filters for the `type` and `tags` front matter keys.
+  Select multiple tags to match all of them. Use Back to undo the last filter change.
 - **Nothing to build.** Pages render on request, so a saved file shows up on reload. The config reloads by itself too.
 
 ## Install

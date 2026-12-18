@@ -92,6 +92,10 @@ def test_links_point_at_the_built_pages_under_the_base(vault, tmp_path):
     assert "/kura/vault/Notes/Hooks.md" in note  # Source: the file itself, no ?raw=1
     assert "/kura/#search" in note
     report = hrefs(out / "vault/Research/plan.mdk.html")
+    assert "/kura/favicon.svg" in report
+    assets = out / "_kura/assets"
+    assert "url(favicon.svg)" in (assets / "style.css").read_text(encoding="utf-8")
+    assert (assets / "favicon.svg").is_file()
     assert "../Notes/Hooks.md.html" in report and "/kura/vault/Research/" in report
     index = (out / "index.html").read_text(encoding="utf-8")
     assert 'const SITE = {"base": "/kura/", "static": true}' in index
