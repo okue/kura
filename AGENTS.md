@@ -63,6 +63,8 @@ kura must stay fast with tens of thousands of files (measured: 10k files, warm r
   `.mdk` rule messages are in `mdk.MESSAGES`.
 - New config keys: update `config.py`, `examples/config.toml` and the table in README.md.
 - Dependencies live in `pyproject.toml`; run `uv lock` after changing them.
+- The demo site on GitHub Pages (the `gh-pages` branch) is built from `examples/demo` by
+  `.github/workflows/pages.yml` on every push to `main`. Do not build or push it by hand.
 
 ## Checks
 

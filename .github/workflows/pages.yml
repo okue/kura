@@ -1,0 +1,57 @@
+name: Pages
+
+# Builds the demo (examples/demo) with kura build and commits it to the gh-pages branch, which GitHub Pages serves.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "examples/demo/**"
+      - "pyproject.toml"
+      - "uv.lock"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.14"
+      - run: uv sync --locked
+      - name: Build the demo
+        run: uv run kura build --config examples/demo/config.toml --base "/$REPO/" -o "$RUNNER_TEMP/site"
+        env:
+          REPO: ${{ github.event.repository.name }}
+      - uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+          path: gh-pages
+      - name: Commit the site to gh-pages
+        working-directory: gh-pages
+        run: |
+          find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          cp -a "$RUNNER_TEMP/site/." .
+          rm -f .kura-build
+          git add -A
+          if git diff --cached --quiet; then
+            echo "The site has not changed."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -q -m "Build the demo from ${GITHUB_SHA::7}"
+          git push origin HEAD:gh-pages
