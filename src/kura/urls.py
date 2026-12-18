@@ -55,7 +55,15 @@ def url(path: str = "") -> str:
     return s.base + quote(page_file(path) if s.static else path)
 
 
+def source_file(path: str) -> str:
+    """The file a static build writes the source of a note or report to: x.mdk.txt.
+
+    GitHub Pages, for one, sends .mdk as application/octet-stream, which browsers download, and .txt as text.
+    """
+    return path + ".txt"
+
+
 def raw_url(path: str) -> str:
     """The URL of the source of a note or report."""
     s = site()
-    return s.base + quote(path) + ("" if s.static else "?raw=1")
+    return s.base + quote(source_file(path)) if s.static else s.base + quote(path) + "?raw=1"

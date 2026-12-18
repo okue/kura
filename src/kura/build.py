@@ -4,8 +4,8 @@ The pages are the ones kura serve shows, rendered ahead of time:
 
     <out>/index.html, <out>/<root>/<dir>/index.html   the index (index.js picks the folder from the URL)
     <out>/<root>/note.md.html                         a note or report, rendered
-    <out>/<root>/note.md                              its source (the Source link)
-    <out>/<root>/anything else                        copied as is
+    <out>/<root>/note.md.txt                          its source as text (the Source link)
+    <out>/<root>/anything else                        copied as is, note.md too
     <out>/_kura/data.js                               the file list, shared by every index page
     <out>/_kura/search.json                           the text of every page, for full-text search
     <out>/_kura/assets/                               CSS and JS
@@ -99,7 +99,7 @@ def build(cfg: Config, out: Path, base: str = "/") -> Result:
                 target = out / root.name / rel
                 target.parent.mkdir(parents=True, exist_ok=True)
                 try:
-                    shutil.copyfile(p, target)  # notes and reports too: their Source link points here
+                    shutil.copyfile(p, target)
                 except OSError as e:
                     result.problems.append(f"{root.name}/{rel}: {e.strerror}, skipped")
                     continue
@@ -111,6 +111,7 @@ def build(cfg: Config, out: Path, base: str = "/") -> Result:
                     page, errors = render_mdk.render_page(p, rel, root)
                 else:
                     continue
+                shutil.copyfile(p, out / root.name / urls.source_file(rel))
                 write(out / root.name / urls.page_file(rel), static_links(page))
                 result.pages += 1
                 result.problems += [f"{root.name}/{rel}:{line or '?'}: {msg}" for line, msg in errors]

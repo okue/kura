@@ -66,7 +66,9 @@ def test_writes_pages_sources_folders_and_assets(vault, tmp_path):
         "vault/index.html",
         "vault/Notes/index.html",
         "vault/Notes/Hooks.md",
+        "vault/Notes/Hooks.md.txt",
         "vault/Notes/Hooks.md.html",
+        "vault/Research/plan.mdk.txt",
         "vault/Research/plan.mdk.html",
         "vault/Research/chart.png",
     ]:
@@ -89,10 +91,12 @@ def test_links_point_at_the_built_pages_under_the_base(vault, tmp_path):
     assert "/kura/vault/Notes/Other.md.html" in note  # [[Other]]
     assert "../Research/plan.mdk.html#goal" in note  # relative link to a report
     assert "https://example.com/a.md" in note  # other sites stay as they are
-    assert "/kura/vault/Notes/Hooks.md" in note  # Source: the file itself, no ?raw=1
+    assert "/kura/vault/Notes/Hooks.md.txt" in note  # Source: a .txt copy, which web servers show as text
     assert "/kura/#search" in note
     report = hrefs(out / "vault/Research/plan.mdk.html")
     assert "/kura/favicon.svg" in report
+    assert "/kura/vault/Research/plan.mdk.txt" in report
+    assert (out / "vault/Research/plan.mdk.txt").read_bytes() == (vault / "Research/plan.mdk").read_bytes()
     assets = out / "_kura/assets"
     assert "url(favicon.svg)" in (assets / "style.css").read_text(encoding="utf-8")
     assert (assets / "favicon.svg").is_file()
