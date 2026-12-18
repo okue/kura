@@ -1,0 +1,56 @@
+{
+  "name": "kurabako",
+  "version": "0.2.0",
+  "description": "A report format with a fixed look for coding agents (.mdk), and one place to read what they wrote.",
+  "license": "MIT",
+  "author": "okue",
+  "homepage": "https://github.com/okue/kurabako",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/okue/kurabako.git"
+  },
+  "keywords": [
+    "markdown",
+    "report",
+    "coding-agents",
+    "claude-code",
+    "codex",
+    "notes",
+    "local-server"
+  ],
+  "type": "module",
+  "bin": {
+    "kura": "dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "assets",
+    "skills",
+    "examples/demo/catalog.mdk"
+  ],
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "prepare": "npm run build",
+    "typecheck": "tsc -p .",
+    "test": "node --test \"test/**/*.test.ts\"",
+    "lint": "biome check .",
+    "format": "biome format --write ."
+  },
+  "dependencies": {
+    "entities": "^9.0.0",
+    "htmlparser2": "^12.0.0",
+    "js-yaml": "^5.6.0",
+    "markdown-it": "^14.3.4",
+    "markdown-it-footnote": "^4.1.0",
+    "smol-toml": "^1.9.1"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.11",
+    "@types/markdown-it": "^14.2.0",
+    "@types/node": "^24.19.5",
+    "typescript": "^7.1.2"
+  }
+}

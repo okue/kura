@@ -2,7 +2,11 @@
 
 kurabako (the `kura` command) gives coding agents a report format with a fixed look (`.mdk`, checked by `kura lint`),
 and serves `.mdk`, `.md` and `.html` files from local folders as one browsable tree. Usage: [README.md](README.md).
-The project is kurabako; the command, the Python package, the skill and the config folder stay `kura`.
+The project and the npm package are kurabako; the command, the skill and the config folder stay `kura`.
+
+kura is written in TypeScript and runs on Node.js (22.18 or later runs the `.ts` files directly). The Python version in
+`src/kura/` and `tests/` is the previous implementation, kept only until the switch is complete. Do not change it;
+make every change in `src/*.ts`.
 
 ## Public repository
 
@@ -14,38 +18,42 @@ If a git hook stops a commit or a push, remove the text it names. Never bypass h
 
 ## Do not change
 
-- kura listens on 127.0.0.1 by default and, on loopback, accepts only loopback `Host` headers (`Handler.host_ok`).
-  Do not remove or loosen this.
-- Never serve files outside a root or hidden files (`Root.find`). The only exception is a local file that an `.md`
-  note links to with `file://` (`/_kura/local`).
+- kura listens on 127.0.0.1 by default and, on loopback, accepts only loopback `Host` headers (`hostOk` in
+  `server.ts`). Do not remove or loosen this.
+- Never serve files outside a root or hidden files (`Root.find` in `config.ts`). The only exception is a local file
+  that an `.md` note links to with `file://` (`/_kura/local`).
 - `.html` files are served unchanged. kura adds its bar only to pages it renders itself (`.md`, `.mdk`).
-- The look of `.mdk` reports comes from `src/kura/assets/mdk.html` alone. kura adds only the bar and the error banner
-  (`render_mdk.BAR_STYLE`). New parts go between `/* parts */` and `/* /parts */` in that template, and into
+- The look of `.mdk` reports comes from `assets/mdk.html` alone. kura adds only the bar and the error banner
+  (`BAR_STYLE` in `render-mdk.ts`). New parts go between `/* parts */` and `/* /parts */` in that template, and into
   `skills/kura/SKILL.md` and `examples/demo/catalog.mdk`.
-- The skill lives in `skills/kura` only; the wheel carries a copy at `kura/assets/skill` (`force-include` in
-  `pyproject.toml`). `kura skill install` always copies it with links resolved, so an installed skill holds no
-  links. It replaces only a folder that is the kura skill (its SKILL.md says `name: kura`) or a broken link; anything
-  else needs `--force`. Keep that check.
+- The skill lives in `skills/kura` only; the npm package carries it as it is. `kura skill install` always copies it
+  with links resolved, so an installed skill holds no links (npm drops links, so the install copies the catalog from
+  `examples/demo` itself). It replaces only a folder that is the kura skill (its SKILL.md says `name: kura`) or a
+  broken link; anything else needs `--force`. Keep that check.
 - Exported reports embed their source as `<script type="application/json" id="kura-source">`. Keep reading the old
-  `md-report-source` id too (`mdk.SOURCE_TAG`).
+  `md-report-source` id too (`SOURCE_TAG` in `mdk.ts`).
 
 ## Layout
 
 ```
-src/kura/
-  cli.py          the kura command
-  config.py       config file, roots, reload
-  server.py       HTTP routing and responses
-  build.py        kura build: the same pages as a static site
-  urls.py         every URL kura writes into a page (kura serve, or a static build under a base path)
-  index.py        the file list, titles, dates, search
-  render_md.py    .md notes → HTML
-  mdk.py          .mdk reports → HTML, and the rules they follow
-  render_mdk.py   .mdk pages inside kura (the bar and the error banner)
-  service.py      launchd (macOS)
-  skill.py        kura skill install: the writing guide for Claude Code and Codex
-  text.py         kura's own UI text
-  assets/         templates, CSS, JS and the icon
+src/
+  cli.ts          the kura command
+  config.ts       config file, roots, reload
+  server.ts       HTTP routing and responses
+  build.ts        kura build: the same pages as a static site
+  urls.ts         every URL kura writes into a page (kura serve, or a static build under a base path)
+  scan.ts         the file list, titles, dates, search
+  render-md.ts    .md notes → HTML
+  mdk.ts          .mdk reports → HTML, and the rules they follow
+  markdown.ts     markdown-it plugins: front matter, callouts, spans, task lists, anchors
+  render-mdk.ts   .mdk pages inside kura (the bar and the error banner)
+  pages.ts        the index page and the asset templates
+  service.ts      launchd (macOS)
+  skill.ts        kura skill install: the writing guide for Claude Code and Codex
+  text.ts         kura's own UI text
+  util.ts         helpers that keep Python's behavior (escaping, quoting, Unicode classes)
+assets/           templates, CSS, JS and the icon (src/kura/assets links here for the Python version)
+test/             node:test tests
 skills/kura/      the .mdk writing guide (an Agent Skill); examples/catalog.mdk in it is a link
 examples/         a sample config, the demo folders and the .mdk parts catalog
 ```
@@ -54,28 +62,29 @@ examples/         a sample config, the demo folders and the .mdk parts catalog
 
 kura must stay fast with tens of thousands of files (measured: 10k files, warm requests under 100 ms).
 
-- Never walk a root per request. Use `index.files(root)` (kept until a folder mtime changes) and
-  `index.derived(root, name, fn)` for values computed from the file list.
-- Per-file work goes through `index.cached(kind, path, fn)` (kept until the file's mtime or size changes).
-- Parse YAML with `index.load_yaml` (libyaml when available).
+- Never walk a root per request. Use `files(root)` in `scan.ts` (kept until a folder mtime changes) and
+  `derived(root, name, fn)` for values computed from the file list.
+- Per-file work goes through `cached(kind, path, fn)` (kept until the file's mtime or size changes).
+- Parse YAML with `loadYaml` in `scan.ts`.
 
 ## Conventions
 
-- Code, comments, docs and commit messages are in English. kura's UI text lives in `text.py`;
-  `.mdk` rule messages are in `mdk.MESSAGES`.
-- New config keys: update `config.py`, `examples/config.toml` and the table in README.md.
-- Dependencies live in `pyproject.toml`; run `uv lock` after changing them.
+- Code, comments, docs and commit messages are in English. kura's UI text lives in `text.ts`;
+  `.mdk` rule messages are in `MESSAGES` in `mdk.ts`.
+- New config keys: update `config.ts`, `examples/config.toml` and the table in README.md.
+- Dependencies live in `package.json`; commit `package-lock.json` with them.
 - The demo site on GitHub Pages (the `gh-pages` branch) is built from `examples/demo` by
   `.github/workflows/pages.yml` on every push to `main`. Do not build or push it by hand.
 
 ## Checks
 
 ```bash
-uv run pytest
-uv run ruff check . && uv run ruff format --check .
-node --check src/kura/assets/index.js
+npm run typecheck
+npm run lint
+npm test
+node --check assets/index.js
 ```
 
-After changing the UI (`src/kura/assets/`), run `uv run kura --config examples/demo/config.toml --port 8781` and look
-at it in a browser. Port 8780 is usually taken by the user's own kura. Assets and the config are read on every
-request; Python changes need a restart.
+After changing the UI (`assets/`), run `node src/cli.ts --config examples/demo/config.toml --port 8781` and look at it
+in a browser. Port 8780 is usually taken by the user's own kura. Assets and the config are read on every request;
+TypeScript changes need a restart.

@@ -77,4 +77,4 @@ Callout types: `note` (blue), `tip` (green), `question` (purple — decisions ne
 
 ## Adding parts
 
-Add the CSS between `/* parts */` and `/* /parts */` in kura's `src/kura/assets/mdk.html`; classes defined there become allowed automatically. Add the part to `examples/demo/catalog.mdk` in the repository and to the tables above as well. Never add styling inside a report.
+Add the CSS between `/* parts */` and `/* /parts */` in kura's `assets/mdk.html`; classes defined there become allowed automatically. Add the part to `examples/demo/catalog.mdk` in the repository and to the tables above as well. Never add styling inside a report.
