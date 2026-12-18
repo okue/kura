@@ -13,7 +13,9 @@ const enc = (p) => p.split("/").map(encodeURIComponent).join("/");
 const focusHref = (key) => SITE.base + (key ? enc(key) + "/" : "");
 const size = (n) => (n < 1024 ? `${n} B` : n < 1048576 ? `${Math.round(n / 1024)} KB` : `${(n / 1048576).toFixed(1)} MB`);
 // Formats the browser shows. Anything else (sqlite files, archives, ...) is downloaded.
-const VIEWABLE = new Set(["svg", "png", "jpg", "jpeg", "gif", "webp", "pdf", "txt", "json", "csv", "log", "xml", "wav", "mp3", "m4a", "mp4"]);
+// csv, toml and the rest of urls.TEXT_EXTS come as text/plain (a .txt copy in a static build).
+const VIEWABLE = new Set(["svg", "png", "jpg", "jpeg", "gif", "webp", "pdf", "txt", "json", "log", "xml",
+  "csv", "tsv", "toml", "yaml", "yml", "ini", "wav", "mp3", "m4a", "mp4"]);
 
 // Folders as a flat list. key is "root" for files at the top of a root, "root/dir" otherwise.
 const FOLDERS = DATA.roots.flatMap((r) =>

@@ -1,0 +1,19 @@
+# The demo shown in the README. From the repository root: kura --config examples/demo/config.toml
+port = 8780
+
+[[roots]]
+name = "demo"
+path = "."
+ignore = ["notes", "reports", "research"]
+
+[[roots]]
+name = "notes"
+path = "./notes"
+
+[[roots]]
+name = "reports"
+path = "./reports"
+
+[[roots]]
+name = "research"
+path = "./research"

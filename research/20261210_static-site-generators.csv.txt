@@ -1,0 +1,4 @@
+tool,language,build_step
+Hugo,Go,yes
+Eleventy,JavaScript,yes
+kura,Python,no
