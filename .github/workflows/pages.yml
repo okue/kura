@@ -27,11 +27,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          fetch-depth: 0
           persist-credentials: false
       - uses: astral-sh/setup-uv@v6
         with:
           python-version: "3.14"
       - run: uv sync --locked
+      # A fresh checkout stamps every file with the current time, and kura build writes mtimes into the site
+      # (and dates notes by them). Use each file's last commit instead, so an unchanged demo builds the same.
+      - name: Date the demo files by their last commit
+        run: |
+          git ls-files -z examples/demo | while IFS= read -r -d '' f; do
+            touch -d "$(git log -1 --format=%cI -- "$f")" "$f"
+          done
       - name: Build the demo
         run: uv run kura build --config examples/demo/config.toml --base "/$REPO/" -o "$RUNNER_TEMP/site"
         env:
