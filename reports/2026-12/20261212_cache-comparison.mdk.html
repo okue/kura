@@ -76,9 +76,11 @@
 
   pre.mermaid { background: none; border: 0; text-align: center; }
   /* Diagrams never grow past their natural size. Keep the max-width mermaid sets */
+  /* Images never grow past the column they are in (side by side in .cols, inside a card) */
+  img { max-width: 100%; height: auto; }
 
   /* parts */
-  /* Parts authors may use in raw HTML. Only the classes defined here pass the checks in mdk.py */
+  /* Parts authors may use in raw HTML. Only the classes defined here pass the checks in mdk.ts */
   /* Color classes only set --c / --c-soft. Parts use those two and fall back to their defaults */
   svg, .badge, .card, .pin, .miss { --c: initial; --c-soft: initial; }
   .info, .key { --c: var(--accent); --c-soft: var(--accent-soft); }

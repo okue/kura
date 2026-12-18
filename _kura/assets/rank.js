@@ -75,6 +75,13 @@ function hasTag(page, tag) {
   });
 }
 
+/** Whether the page is in the folder w: root/folder, or a folder of any root. */
+function within(where, w) {
+  const dir = w.endsWith("/") ? w : `${w}/`;
+  const rel = where.slice(where.indexOf("/") + 1);
+  return where === w || where.startsWith(dir) || rel.startsWith(dir);
+}
+
 function keep(page, q) {
   const where = normalize(page.path);
   const type = normalize(page.type);
@@ -83,8 +90,8 @@ function keep(page, q) {
     !q.notTags.some((t) => hasTag(page, t)) &&
     (!q.types.length || q.types.includes(type)) &&
     !q.notTypes.includes(type) &&
-    (!q.within.length || q.within.some((w) => where === w || where.startsWith(w.endsWith("/") ? w : `${w}/`))) &&
-    !q.notWithin.some((w) => where === w || where.startsWith(w.endsWith("/") ? w : `${w}/`)) &&
+    (!q.within.length || q.within.some((w) => within(where, w))) &&
+    !q.notWithin.some((w) => within(where, w)) &&
     (!q.after || page.date >= q.after) &&
     (!q.before || page.date < q.before)
   );
