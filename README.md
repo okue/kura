@@ -1,7 +1,7 @@
-# kura
+# kurabako
 
-**kura** (蔵, a traditional Japanese storehouse) gives your coding agent a report format with a fixed look, `.mdk`,
-and gives you one place to read everything it wrote.
+**kurabako** gives your coding agent a report format with a fixed look, `.mdk`, and gives you one place to read
+everything it wrote. The command is `kura` (蔵, a traditional Japanese storehouse; *hako*, 箱, is a box).
 
 ![An .mdk report: a callout, a table with colored cells and a mermaid diagram](docs/report.png)
 
@@ -13,15 +13,15 @@ and gives you one place to read everything it wrote.
   next to your Markdown notes and the HTML your agents wrote before. `kura export` makes one self-contained HTML file
   to hand over.
 
-Try it without installing: [a sample report](https://okue.github.io/kura/reports/2026-12/20261212_cache-comparison.mdk.html),
-[every part](https://okue.github.io/kura/demo/catalog.mdk.html) and [the whole demo](https://okue.github.io/kura/).
+Try it without installing: [a sample report](https://okue.github.io/kurabako/reports/2026-12/20261212_cache-comparison.mdk.html),
+[every part](https://okue.github.io/kurabako/demo/catalog.mdk.html) and [the whole demo](https://okue.github.io/kurabako/).
 
 ## Quick start
 
 kura needs Python 3.14 or later (uv installs it for you). With [uv](https://docs.astral.sh/uv/):
 
 ```bash
-uv tool install git+https://github.com/okue/kura
+uv tool install git+https://github.com/okue/kurabako
 kura skill install                 # teach Claude Code and Codex to write .mdk
 ```
 
@@ -31,7 +31,7 @@ Then ask your agent to "write the report as .mdk", and read it:
 kura serve ~/work/reports --open   # serve this folder right away
 ```
 
-With pip: `pip install git+https://github.com/okue/kura`.
+With pip: `pip install git+https://github.com/okue/kurabako`.
 
 ## Writing reports: `.mdk`
 

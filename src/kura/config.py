@@ -27,7 +27,7 @@ SKIP_DIRS = frozenset({"node_modules", "__pycache__"})
 RESERVED_NAMES = frozenset({"_kura", "favicon.ico", "favicon.svg", "index.html"})
 
 EXAMPLE = """\
-# kura configuration. See https://github.com/okue/kura#configuration
+# kura configuration. See https://github.com/okue/kurabako#configuration
 port = 8780
 
 # One [[roots]] table per folder to serve.

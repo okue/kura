@@ -1,7 +1,8 @@
-# kura — notes for coding agents
+# kurabako — notes for coding agents
 
-kura gives coding agents a report format with a fixed look (`.mdk`, checked by `kura lint`), and serves `.mdk`,
-`.md` and `.html` files from local folders as one browsable tree. Usage: [README.md](README.md).
+kurabako (the `kura` command) gives coding agents a report format with a fixed look (`.mdk`, checked by `kura lint`),
+and serves `.mdk`, `.md` and `.html` files from local folders as one browsable tree. Usage: [README.md](README.md).
+The project is kurabako; the command, the Python package, the skill and the config folder stay `kura`.
 
 ## Public repository
 
