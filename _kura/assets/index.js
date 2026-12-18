@@ -1,14 +1,20 @@
 // The kura index. DATA (roots → folders → files) becomes a folder tree on the left and files on the right.
 // Choosing a folder changes the URL to <base><root>/<dir>/ without a reload. Search and filters live in
 // ?q=, ?type= and one ?tag= per selected tag.
-// TEXT holds the UI strings (text.py). SITE says where the site starts (base) and whether
-// it was written by kura build (static): then full-text search runs here. Each file carries its own href.
+// With words in the search box, the right side lists the matching sections instead, best first: the server ranks
+// them (/_kura/api/search), or in a static build rank.js does it here, on _kura/sections.json.
+// TEXT holds the UI strings (text.ts). SITE says where the site starts (base) and whether
+// it was written by kura build (static). Each file carries its own href.
 "use strict";
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const fmt = (key, values = {}) => TEXT[key].replace(/\{(\w+)\}/g, (_, k) => values[k]);
 const files = (n) => fmt(n === 1 ? "files_one" : "files_many", { n });
+const plural = (key, n) => fmt(n === 1 ? `${key}_one` : `${key}_many`, { n });
+const foundText = (r) => fmt(r.results.length < r.sections ? "found_top" : "found", {
+  shown: r.results.length, sections: plural("sections", r.sections), pages: plural("pages", r.pages),
+}) + (r.capped ? ` · ${fmt("per_page", { n: r.perPage ?? 3 })}` : "");
 const enc = (p) => p.split("/").map(encodeURIComponent).join("/");
 const focusHref = (key) => SITE.base + (key ? enc(key) + "/" : "");
 const size = (n) => (n < 1024 ? `${n} B` : n < 1048576 ? `${Math.round(n / 1024)} KB` : `${(n / 1048576).toFixed(1)} MB`);
@@ -22,7 +28,10 @@ const FOLDERS = DATA.roots.flatMap((r) =>
   r.folders.map((f) => ({ root: r.name, dir: f.dir, key: f.dir ? `${r.name}/${f.dir}` : r.name, pages: f.pages, others: f.others })));
 
 const state = { focus: "", q: "", type: "", tags: [] };
-let bodyHits = new Map(); // file → text around the match, from the full-text search
+const PAGE = 50; // sections asked for at a time
+let found = null; // the last search: { terms, sections, pages, results } or { error }
+let limit = PAGE;
+let selected = 0; // the result Enter opens
 let seq = 0;
 let timer = null;
 
@@ -46,27 +55,49 @@ function urlFor(focus) {
 
 // ---------------------------------------------------------------- filtering
 
-const terms = () => state.q.toLowerCase().split(/\s+/).filter(Boolean);
-const metaMatch = (parts) => { const h = parts.join(" ").toLowerCase(); return terms().every((t) => h.includes(t)); };
+const searching = () => state.q.trim() !== "";
 const narrowed = () => !!(state.type || state.tags.length);
-const filtering = () => terms().length > 0 || narrowed();
 const inFocus = (f) => !state.focus || f.key === state.focus || f.key.startsWith(state.focus + "/");
 const rootInFocus = (r) => !state.focus || r.name === state.focus || state.focus.startsWith(r.name + "/");
-const pageMatch = (p, f) =>
-  (!state.type || p.type === state.type) &&
-  state.tags.every((tag) => p.tags.includes(tag)) &&
-  (!terms().length || metaMatch([p.title, p.name, p.type, f.key, ...p.tags]) || bodyHits.has(p.path));
-const otherMatch = (o, f) => !narrowed() && (!terms().length || metaMatch([o.name, f.key]));
+const pageMatch = (p) => (!state.type || p.type === state.type) && state.tags.every((tag) => p.tags.includes(tag));
+// While searching, other files (images, csv, ...) are listed when their name has every word.
+const words = () => (found?.terms ?? []);
+const otherMatch = (o) => searching()
+  ? words().length > 0 && words().every((w) => o.name.toLowerCase().includes(w))
+  : !narrowed();
 
-function hl(text) {
-  let s = esc(text);
-  for (const t of terms()) {
-    const re = new RegExp(esc(t).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi");
-    s = s.replace(re, (m) => `<mark>${m}</mark>`);
-  }
-  return s;
+/** The search box with the type, the tags and the folder chosen on the page, in the syntax of kura search. */
+function query() {
+  const quoted = (v) => (/[\s"]/.test(v) ? `"${v.replace(/"/g, "")}"` : v);
+  const parts = [state.q.trim()];
+  if (state.type) parts.push(`type:${quoted(state.type)}`);
+  for (const tag of state.tags) parts.push(`tag:${quoted(tag)}`);
+  if (state.focus) parts.push(`in:${quoted(state.focus)}`);
+  return parts.join(" ");
 }
-const snippet = (path) => (terms().length && bodyHits.get(path) ? `<div class="snippet">${hl(bodyHits.get(path))}</div>` : "");
+
+// Mark the words of the search where the search found them: a word that starts with a letter or digit only where a
+// word starts (as Field.find in rank.js), other text anywhere.
+const alnum = (c) => /[a-z0-9]/i.test(c || "");
+function hl(text) {
+  const lower = text.toLowerCase();
+  if (lower.length !== text.length) return esc(text);
+  const marks = new Array(text.length).fill(false);
+  for (const t of words()) {
+    for (let i = lower.indexOf(t); i >= 0 && t; i = lower.indexOf(t, i + 1)) {
+      const camel = /[a-z]/.test(text[i - 1] || "") && /[A-Z]/.test(text[i]);
+      if (!alnum(t[0]) || !alnum(text[i - 1]) || camel) marks.fill(true, i, i + t.length);
+    }
+  }
+  let out = "";
+  for (let i = 0; i < text.length;) {
+    let j = i;
+    while (j < text.length && marks[j] === marks[i]) j++;
+    out += marks[i] ? `<mark>${esc(text.slice(i, j))}</mark>` : esc(text.slice(i, j));
+    i = j;
+  }
+  return out;
+}
 
 // ---------------------------------------------------------------- rendering
 
@@ -149,12 +180,12 @@ function section(f, pages, others, heading = true) {
     return `
       <tr class="${newday ? "newday" : ""}">
         <td class="date">${esc(p.date)}</td>
-        <td><a class="title" href="${esc(p.href)}">${hl(p.title)}</a><span class="kind kind-${esc(p.kind)}">${esc(p.kind)}</span>${fname}${snippet(p.path)}</td>
+        <td><a class="title" href="${esc(p.href)}">${hl(p.title)}</a><span class="kind kind-${esc(p.kind)}">${esc(p.kind)}</span>${fname}</td>
         <td class="tags">${chips(p)}</td>
       </tr>`;
   }).join("");
   const rest = others.length ? `
-    <details class="others"${terms().length ? " open" : ""}>
+    <details class="others"${searching() ? " open" : ""}>
       <summary>${esc(fmt("other_files", { n: others.length }))}</summary>
       <ul>${others.map((o) => `<li><a href="${esc(o.href)}"${VIEWABLE.has(o.ext.toLowerCase()) ? "" : " download"}>${hl(o.name)}</a><span class="size">${size(o.size)}</span></li>`).join("")}</ul>
     </details>` : "";
@@ -179,72 +210,123 @@ function renderSections() {
   for (const f of FOLDERS) {
     if (!inFocus(f)) continue;
     total += f.pages.length;
-    const pages = f.pages.filter((p) => pageMatch(p, f));
-    const others = f.others.filter((o) => otherMatch(o, f));
+    const pages = f.pages.filter(pageMatch);
+    const others = f.others.filter(otherMatch);
     shown += pages.length;
     if (pages.length || others.length) hits.push([f, pages, others]);
   }
   // A single folder that is also the chosen one needs no heading: the page heading already names it.
   const alone = hits.length === 1 && hits[0][0].key === state.focus;
   for (const [f, pages, others] of hits) out.push(section(f, pages, others, !alone));
-  $("#sections").innerHTML = out.join("") || `<div class="empty">${esc(filtering() ? TEXT.no_match : TEXT.no_files)}</div>`;
+  $("#sections").innerHTML = out.join("") || `<div class="empty">${esc(narrowed() ? TEXT.no_match : TEXT.no_files)}</div>`;
   return [shown, total];
 }
 
-function renderHead(shown, total) {
+// The matching sections, best first: the title and headings link to the section.
+function renderResults() {
+  if (!found) {
+    $("#sections").innerHTML = `<div class="empty">${esc(TEXT.searching)}</div>`;
+    return;
+  }
+  if (found.error) {
+    $("#sections").innerHTML = `<div class="warn">${esc(found.error)}</div>`;
+    return;
+  }
+  const items = found.results.map((h, i) => `
+    <li class="hit${i === selected ? " selected" : ""}" data-index="${i}">
+      <a class="hit-title" href="${esc(h.href)}">${hl(h.title)}${h.heading.map((x) => `<span class="sep">›</span>${hl(x)}`).join("")}</a><span class="kind kind-${esc(h.kind)}">${esc(h.kind)}</span>
+      <div class="hit-meta"><span class="date">${esc(h.date)}</span><span class="path">${hl(h.path)}</span>${chips(h)}</div>
+      ${h.snippet ? `<div class="snippet">${hl(h.snippet)}</div>` : ""}
+    </li>`).join("");
+  const more = found.sections > found.results.length && found.results.length >= limit
+    ? `<button class="more" data-more="1">${esc(TEXT.show_more)}</button>` : "";
+  const others = FOLDERS.filter(inFocus).flatMap((f) => f.others.filter(otherMatch).map((o) => [f, o]));
+  const rest = others.length ? `
+    <details class="others" open>
+      <summary>${esc(fmt("other_files", { n: others.length }))}</summary>
+      <ul>${others.map(([f, o]) => `<li><a href="${esc(o.href)}"${VIEWABLE.has(o.ext.toLowerCase()) ? "" : " download"}>${hl(o.name)}</a><span class="size">${esc(f.key)}</span></li>`).join("")}</ul>
+    </details>` : "";
+  $("#sections").innerHTML = items
+    ? `<ol class="results">${items}</ol>${more}${rest}`
+    : `<div class="empty">${esc(TEXT.no_sections)}</div>${rest}`;
+}
+
+function renderHead(count) {
   const parts = state.focus ? state.focus.split("/") : [];
   $("#crumb").innerHTML = parts.length
     ? parts.map((p, i) => { const key = parts.slice(0, i + 1).join("/"); return `<a href="${focusHref(key)}" data-focus="${esc(key)}">${esc(p)}</a>`; }).join('<span class="sep">/</span>')
     : esc(TEXT.all);
-  $("#count").textContent = shown === total ? files(total) : fmt("files_of", { shown, total });
+  $("#count").textContent = count;
   document.title = state.focus ? `${state.focus} - kura` : "kura";
 }
 
 function render() {
   renderSide();
   renderFilters();
-  const [shown, total] = renderSections();
-  renderHead(shown, total);
-}
-
-// ---------------------------------------------------------------- full-text search
-
-// kura serve searches on the server (index.search). A static build has no server: it ships the text of every
-// page (_kura/search.json), and the same search runs here. Keep the two alike.
-let corpus = null;
-
-function searchCorpus(docs, q) {
-  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
-  const results = [];
-  for (const d of docs) {
-    const low = d.low;
-    if (!words.every((w) => low.includes(w))) continue;
-    const i = low.indexOf(words[0]);
-    const start = Math.max(0, i - 40);
-    results.push({ path: d.path, snippet: (start ? "…" : "") + d.text.slice(start, i + 100) + (i + 100 < d.text.length ? "…" : "") });
+  if (searching()) {
+    renderResults();
+    renderHead(found && !found.error ? foundText(found) : "");
+  } else {
+    const [shown, total] = renderSections();
+    renderHead(shown === total ? files(total) : fmt("files_of", { shown, total }));
   }
-  return results;
 }
 
-async function fetchBody() {
-  const q = state.q.trim();
+// ---------------------------------------------------------------- search
+
+// A static build has no server: it ships the sections of every page (_kura/sections.json) and ranks them here with
+// the server's own code (rank.js).
+let local = null;
+
+async function searchHere(q, n) {
+  local ??= Promise.all([
+    import(SITE.base + "_kura/assets/rank.js"),
+    fetch(SITE.base + "_kura/sections.json").then((res) => res.json()),
+  ]).then(([rank, pages]) => ({
+    rank,
+    pages: pages.map((p) => ({ ...p, sections: p.sections.map(([level, heading, id, start, end, text]) => ({ level, heading, id, start, end, text })) })),
+  }));
+  const { rank, pages } = await local;
+  let parsed;
+  try { parsed = rank.parseQuery(q); } catch (e) { return { error: e.message }; }
+  const r = rank.search(rank.isEmpty(parsed) ? [] : pages, parsed, n);
+  return {
+    terms: parsed.terms,
+    sections: r.sections,
+    pages: r.pages,
+    capped: r.capped,
+    perPage: rank.PER_PAGE,
+    results: r.hits.map((h) => ({
+      path: h.page.path, href: h.page.href + rank.anchor(h.section), title: h.page.title, heading: h.section.heading,
+      kind: h.page.kind, date: h.page.date, type: h.page.type, tags: h.page.tags, snippet: h.snippet,
+    })),
+  };
+}
+
+async function runSearch() {
   const mine = ++seq;
-  if (!q) { bodyHits = new Map(); render(); return; }
+  if (!searching()) { found = null; render(); return; }
   try {
-    let results;
+    let result;
     if (SITE.static) {
-      corpus ??= fetch(SITE.base + "_kura/search.json")
-        .then((res) => res.json())
-        .then((docs) => docs.map((d) => ({ ...d, low: d.text.toLowerCase() })));
-      results = searchCorpus(await corpus, q);
+      result = await searchHere(query(), limit);
     } else {
-      const res = await fetch(SITE.base + "_kura/api/search?q=" + encodeURIComponent(q));
-      results = (await res.json()).results;
+      const res = await fetch(`${SITE.base}_kura/api/search?q=${encodeURIComponent(query())}&limit=${limit}`);
+      result = await res.json();
     }
     if (mine !== seq) return; // a newer search is on its way
-    bodyHits = new Map(results.map((r) => [r.path, r.snippet]));
+    found = result;
+    selected = Math.min(selected, Math.max(0, (found.results?.length ?? 1) - 1));
     render();
   } catch (e) { console.error(e); }
+}
+
+function select(i) {
+  const items = document.querySelectorAll(".hit");
+  if (!items.length) return;
+  selected = (i + items.length) % items.length;
+  items.forEach((el, n) => el.classList.toggle("selected", n === selected));
+  items[selected].scrollIntoView({ block: "nearest" });
 }
 
 // ---------------------------------------------------------------- events
@@ -252,10 +334,19 @@ async function fetchBody() {
 const input = $("#q");
 $("#clear").textContent = TEXT.clear_filters;
 
+/** Search again after the folder or a filter changed (the search box itself waits a moment, see input). */
+function again() {
+  if (!searching()) return;
+  limit = PAGE;
+  selected = 0;
+  runSearch();
+}
+
 function go(focus) {
   state.focus = focus;
   history.pushState(null, "", urlFor(focus));
   render();
+  again();
   window.scrollTo(0, 0);
 }
 
@@ -265,6 +356,11 @@ document.addEventListener("click", (e) => {
     if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; // let the browser open a new tab
     e.preventDefault();
     go(a.dataset.focus);
+    return;
+  }
+  if (e.target.closest("[data-more]")) {
+    limit += PAGE;
+    runSearch();
     return;
   }
   const b = e.target.closest("[data-type],[data-tag],[data-clear]");
@@ -280,37 +376,56 @@ document.addEventListener("click", (e) => {
   }
   history.pushState(null, "", urlFor(state.focus));
   render();
+  again();
 });
 
 window.addEventListener("popstate", () => {
-  const previousQuery = state.q;
+  const before = query();
   readLocation();
   input.value = state.q;
-  if (previousQuery !== state.q) {
+  if (before !== query()) {
     clearTimeout(timer);
-    bodyHits.clear();
-    fetchBody();
+    again();
   }
   render();
 });
 
 input.addEventListener("input", () => {
+  const was = searching();
   state.q = input.value;
   history.replaceState(null, "", urlFor(state.focus));
+  if (!searching()) found = null;
+  else if (!was) found = null; // a new search: no old results meanwhile
+  limit = PAGE;
+  selected = 0;
   render();
   clearTimeout(timer);
-  timer = setTimeout(fetchBody, 180);
+  timer = setTimeout(runSearch, 180);
 });
 
 document.addEventListener("keydown", (e) => {
-  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); input.focus(); input.select(); }
-  if (e.key === "Escape" && document.activeElement === input) { input.value = ""; input.dispatchEvent(new Event("input")); }
+  const el = document.activeElement;
+  const typing = el && (["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName) || el.isContentEditable);
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); input.focus(); input.select(); return; }
+  if (e.key === "/" && !typing) { e.preventDefault(); input.focus(); input.select(); return; }
+  if (e.key === "Escape" && el === input) { input.value = ""; input.dispatchEvent(new Event("input")); return; }
+  // ↑ ↓ choose a result and Enter opens it, from the search box or from the page (not while an IME is composing)
+  if (!searching() || !found?.results?.length || e.isComposing || (typing && el !== input)) return;
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+    e.preventDefault();
+    select(selected + (e.key === "ArrowDown" ? 1 : -1));
+  } else if (e.key === "Enter" && el === input) {
+    e.preventDefault();
+    const href = found.results[selected]?.href;
+    if (href && (e.metaKey || e.ctrlKey)) window.open(href, "_blank");
+    else if (href) location.href = href;
+  }
 });
 
 readLocation();
 input.value = state.q;
 render();
-if (state.q) fetchBody();
+if (searching()) runSearch();
 if (location.hash === "#search") { // came from ⌘K on a note page
   history.replaceState(null, "", location.pathname + location.search);
   input.focus();

@@ -16,14 +16,15 @@
   <a class="muted" href="/kurabako/notes/Getting%20started%20with%20kura.md.txt">Source</a>
 </header>
 <div class="docwrap">
-  <article class="markdown"><h1 id="getting-started-with-kura">Getting started with kura</h1><div class="props"><div class="chips"><a class="badge type-howto" href="/kurabako/notes/?type=howto">howto</a><a class="chip" href="/kurabako/notes/?tag=setup">#setup</a><span class="dates">Created 2026-12-01 · Updated 2026-12-16</span></div><details class="sources"><summary>Sources (1)</summary><ul><li><a href="https://github.com/okue/kurabako" target="_blank" rel="noopener">https://github.com/okue/kurabako</a></li></ul></details></div>
+  <article class="markdown"><h1 id="getting-started-with-kura">Getting started with kura</h1><div class="props"><div class="chips"><a class="badge type-howto" href="/kurabako/notes/?type=howto">howto</a><a class="chip" href="/kurabako/notes/?tag=setup">#setup</a><span class="dates">Created 2026-12-01 · Updated 2026-12-18</span></div><details class="sources"><summary>Sources (1)</summary><ul><li><a href="https://github.com/okue/kurabako" target="_blank" rel="noopener">https://github.com/okue/kurabako</a></li></ul></details></div>
 <ul>
 <li>Point kura at the folders where your notes already live.</li>
 <li>Every <code>.md</code>, <code>.mdk</code> and <code>.html</code> file shows up in one folder tree.</li>
-<li>Search covers titles, tags and the full text.</li>
+<li>Search finds sections by their words, title, headings and tags, and jumps to them.</li>
 </ul>
 <h2 id="install">Install</h2>
-<pre><code class="language-bash">uv tool install kura
+<pre><code class="language-bash">git clone https://github.com/okue/kurabako &amp;&amp; cd kurabako
+npm install &amp;&amp; npm link
 kura init ~/notes ~/work/reports
 kura serve --open
 </code></pre>
