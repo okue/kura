@@ -4,7 +4,7 @@ tags: [setup]
 created: 2026-12-01
 updated: 2026-12-16
 source:
-  - https://github.com/okue/kura
+  - https://github.com/okue/kurabako
 ---
 
 # Getting started with kura
