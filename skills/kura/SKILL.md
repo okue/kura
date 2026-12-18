@@ -33,7 +33,7 @@ kura show PATH:21-48                # those lines; PATH:21 prints the section ar
 ```
 
 - Each hit is `PATH:START-END  Title › Heading`, then the date and a snippet. `kura show` takes PATH as printed (`root/path`, or `./path` with `--root`). HTML pages print as text.
-- Query: words (an English word also matches longer words it starts: `cach` finds `cache`), `"a phrase"`, `-word` to leave out, `tag:x`, `type:x`, `in:root/folder`, `after:2026-12-01`, `before:2026-12-01`.
+- Query: words (an English word also matches longer words it starts: `cach` finds `cache`), `"a phrase"`, `-word` to leave out, `tag:x`, `type:x`, `in:folder` (or `in:root/folder`), `after:2026-12-01`, `before:2026-12-01`.
 - It searches the folders in kura's config; `--root DIR` searches a folder instead. `-n 20` lists more, `--json` adds file paths and URLs.
 - Exit code 1 means nothing matched: try fewer or other words.
 

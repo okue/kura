@@ -90,7 +90,7 @@ Paths are `ROOT/path` for the roots in the config (here a root named `demo`).
   half-width letters match alike.
 - **Ranked** with BM25: the title, headings, tags and path count more than the body. At most three sections of one
   page are listed.
-- **Filters**: `"a phrase"`, `-word`, `tag:x`, `type:x`, `in:root/folder`, `after:2026-12-01`, `before:2026-12-01`.
+- **Filters**: `"a phrase"`, `-word`, `tag:x`, `type:x`, `in:folder` (or `in:root/folder`), `after:2026-12-01`, `before:2026-12-01`.
 - `--json` for programs, `-n N` for more results, `--root DIR` to search a folder that is not in the config.
   Pages are read once and kept in `~/.cache/kura/search`; later searches read only the files that changed.
 

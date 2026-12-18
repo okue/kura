@@ -135,7 +135,7 @@ const COMMANDS: Record<string, Command> = {
       "Find the sections (h1 to h3) that contain every word, best first, two lines each: " +
       "PATH:LINES with the headings, then the date and a snippet. " +
       'Query: words (an English word also matches words it starts), "a phrase", -word to leave out, ' +
-      "tag:x, type:x, in:root/folder, after:2026-12-01, before:2026-12-01. " +
+      "tag:x, type:x, in:folder, after:2026-12-01, before:2026-12-01. " +
       "Exits with 1 when nothing matches.",
     positionals: [{ name: "query", nargs: "+", help: "words and filters" }],
     options: {
@@ -523,11 +523,14 @@ function cmdExtract(args: Args): number {
 
 // ---------------------------------------------------------------- search and show
 
-/** A folder as the output names it: from here (./notes) when it is below this folder. */
+/**
+ * A folder as the output names it: from here (./notes) when it is below this folder, else from home (~/notes) or in
+ * full, so that kura show finds it from any folder.
+ */
 function fromHere(dir: string): string {
   const rel = path.relative(process.cwd(), dir);
   if (!rel) return ".";
-  return rel.startsWith("..") || path.isAbsolute(rel) ? rel : `./${rel}`;
+  return rel.startsWith("..") || path.isAbsolute(rel) ? tilde(dir) : `./${rel}`;
 }
 
 function cmdSearch(args: Args): number {

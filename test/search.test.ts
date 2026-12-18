@@ -8,6 +8,7 @@ import { Config, makeRoots } from "../src/config.ts";
 import { renderText } from "../src/mdk.ts";
 import { cacheDir, loadDocs, PER_PAGE, parseQuery, search } from "../src/search.ts";
 import { htmlSections, pageSections } from "../src/sections.ts";
+import { tilde } from "../src/util.ts";
 import { capture } from "./cli-helpers.ts";
 import { tmpDir, write } from "./helpers.ts";
 
@@ -172,6 +173,9 @@ test("a phrase, an excluded word and the filters", () => {
   assert.deepEqual(found("type:tip setup"), ["notes/Hook notes.md:10"]);
   // a subsection carries the heading above it
   assert.deepEqual(found("in:vault/research ranking"), ["research/engines.html:8", "research/engines.html:12"]);
+  assert.deepEqual(found("in:research ranking"), found("in:vault/research ranking")); // a folder of any root
+  assert.deepEqual(found("in:notes ranking"), []);
+  assert.deepEqual(found("-in:research ranking"), []);
   assert.deepEqual(found("after:2026-12-12 cache"), found("cache"));
   assert.deepEqual(found("before:2026-12-12 cache"), []);
 });
@@ -255,6 +259,12 @@ test("kura search --root names the files from here", async () => {
     const [shown, text] = await kura("show", "./vault/reports/20261212_cache.mdk:9-12");
     assert.equal(shown, 0);
     assert.equal(text, "## 1. Options\n\nRedis keeps the cache between deploys.\n\n");
+    // a folder outside this one is named in full (or from ~), so the path works from anywhere
+    process.chdir(path.join(tmp, "vault", "reports"));
+    const [, outside] = await kura("search", "redis", "--root", path.join(tmp, "vault"));
+    const where = `${tilde(path.join(tmp, "vault"))}/reports/20261212_cache.mdk:9-12`;
+    assert.ok(outside.startsWith(`${where}  `), outside);
+    assert.equal((await kura("show", where))[0], 0);
   } finally {
     process.chdir(cwd);
   }
