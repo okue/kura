@@ -18,10 +18,11 @@ Try it without installing: [a sample report](https://okue.github.io/kurabako/rep
 
 ## Quick start
 
-kura needs Python 3.14 or later (uv installs it for you). With [uv](https://docs.astral.sh/uv/):
+kura needs [Node.js](https://nodejs.org/) 22.18 or later. It is not on npm yet, so install it from a clone:
 
 ```bash
-uv tool install git+https://github.com/okue/kurabako
+git clone https://github.com/okue/kurabako && cd kurabako
+npm install && npm link            # builds kura and puts it on your PATH
 kura skill install                 # teach Claude Code and Codex to write .mdk
 ```
 
@@ -31,7 +32,8 @@ Then ask your agent to "write the report as .mdk", and read it:
 kura serve ~/work/reports --open   # serve this folder right away
 ```
 
-With pip: `pip install git+https://github.com/okue/kurabako`.
+To upgrade, run `git pull && npm install` in the clone. Then run `kura skill install` again, and
+`kura service restart` if kura runs in the background (see below).
 
 ## Writing reports: `.mdk`
 

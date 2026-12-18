@@ -4,9 +4,9 @@ kurabako (the `kura` command) gives coding agents a report format with a fixed l
 and serves `.mdk`, `.md` and `.html` files from local folders as one browsable tree. Usage: [README.md](README.md).
 The project and the npm package are kurabako; the command, the skill and the config folder stay `kura`.
 
-kura is written in TypeScript and runs on Node.js (22.18 or later runs the `.ts` files directly). The Python version in
-`src/kura/` and `tests/` is the previous implementation, kept only until the switch is complete. Do not change it;
-make every change in `src/*.ts`.
+kura is written in TypeScript and runs on Node.js 22.18 or later, which runs the `.ts` files directly; `npm run build`
+writes `dist/` for the npm package. kura was first written in Python: where comments mention Python, they name the
+behavior that was kept.
 
 ## Public repository
 
@@ -51,8 +51,8 @@ src/
   service.ts      launchd (macOS)
   skill.ts        kura skill install: the writing guide for Claude Code and Codex
   text.ts         kura's own UI text
-  util.ts         helpers that keep Python's behavior (escaping, quoting, Unicode classes)
-assets/           templates, CSS, JS and the icon (src/kura/assets links here for the Python version)
+  util.ts         escaping, quoting and Unicode classes, as the Python version had them
+assets/           templates, CSS, JS and the icon
 test/             node:test tests
 skills/kura/      the .mdk writing guide (an Agent Skill); examples/catalog.mdk in it is a link
 examples/         a sample config, the demo folders and the .mdk parts catalog

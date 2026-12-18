@@ -158,8 +158,8 @@ for (const target of [
   "/vault/Notes/../../outside/secret.html",
   "/vault/.git/config",
   "/vault/Views/hidden.md/../../.git/config",
-  "/_kura/assets/../server.py",
-  "/_kura/assets/%2e%2e%2fserver.py",
+  "/_kura/assets/../package.json",
+  "/_kura/assets/%2e%2e%2fpackage.json",
   "/_kura/assets/%2e%2e%2f..%2fpackage.json",
   "/nope/x.md",
 ]) {
