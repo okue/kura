@@ -20,12 +20,13 @@ Try it without installing: [a sample report](https://okue.github.io/kurabako/rep
 
 ## Quick start
 
-kura needs [Node.js](https://nodejs.org/) 22.18 or later. It is not on npm yet, so install it from a clone:
+kura needs [Node.js](https://nodejs.org/) 22.18 or later. It is not on npm yet, so install it from a clone
+(switching Node versions with fnm or nvm? See [Install](#install)):
 
 ```bash
 git clone https://github.com/okue/kurabako && cd kurabako
 npm install && npm link            # builds kura and puts it on your PATH
-kura skill install                 # teach Claude Code and Codex to write .mdk
+kura skill install                 # teach Claude Code and Codex to write .mdk and use kura search
 ```
 
 Then ask your agent to "write the report as .mdk", and read it:
@@ -33,9 +34,6 @@ Then ask your agent to "write the report as .mdk", and read it:
 ```bash
 kura serve ~/work/reports --open   # serve this folder right away
 ```
-
-To upgrade, run `git pull && npm install` in the clone. Then run `kura skill install` again, and
-`kura service restart` if kura runs in the background (see below).
 
 ## Writing reports: `.mdk`
 
@@ -160,6 +158,46 @@ Folders given on the command line (`kura ~/a ~/b`) replace the roots of the conf
 | anything else | the file as is, or a download | (listed under "Other files") | |
 
 Notes can link to local files outside the roots with `file://` links; kura serves those files, and only those.
+
+## Install
+
+kura needs [Node.js](https://nodejs.org/) 22.18 or later. It is not on npm yet: install it from a clone.
+
+```bash
+git clone https://github.com/okue/kurabako && cd kurabako
+npm install                        # installs the dependencies and builds dist/
+npm link                           # puts kura on your PATH
+```
+
+- **Node version managers (fnm, nvm, ...)**: `npm link` puts `kura` under the Node version in use, so it is gone
+  after you switch versions. Link it into a folder on your PATH instead:
+  `ln -s "$PWD/dist/cli.js" ~/.local/bin/kura`.
+- **Not `npx kura`**: when kura is not installed, npx runs the unrelated `kura` package on npm.
+
+Then, as you need them:
+
+| For | Run |
+| --- | --- |
+| Agents that write `.mdk` and use `kura search` | `kura skill install` |
+| A list of folders to serve and search | `kura init ~/notes ~/work/reports` |
+| kura running in the background (macOS) | `kura service install` |
+
+To upgrade:
+
+```bash
+git pull && npm install            # in the clone: rebuilds dist/
+kura skill install                 # the skill may have changed
+kura service restart               # if kura runs in the background
+```
+
+To remove it:
+
+```bash
+kura service uninstall             # if kura runs in the background
+kura skill uninstall
+npm uninstall -g kurabako          # or rm ~/.local/bin/kura, if you linked it there
+rm -rf ~/.cache/kura               # the search cache (the config in ~/.config/kura stays)
+```
 
 ## Command reference
 

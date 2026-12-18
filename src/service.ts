@@ -109,8 +109,7 @@ export async function install(cfg: Config): Promise<string> {
   const [node, cli] = program();
   if (cli.includes(`${path.sep}_npx${path.sep}`)) {
     throw new ServiceError(
-      `kura is running from a temporary copy (${cli}). Install it first: npm install -g kurabako, ` +
-        "or npm link in a clone",
+      `kura is running from a temporary copy (${cli}). Install it first (see Install in the README)`,
     );
   }
   if (!loaded() && !(await portFree(cfg.port))) {
