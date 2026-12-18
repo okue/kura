@@ -1,0 +1,21 @@
+---
+date: 2026-12-15
+meta: "Survey of 24 new team members"
+---
+
+# Onboarding survey results
+
+<span class="badge ok">done</span> <span class="badge info">24 answers</span>
+
+## Summary
+
+- Most people found the setup guide clear.
+- The first week felt too long for half of them.
+
+| Question | Agree | Unsure | Disagree |
+|---|---:|---:|---:|
+| The setup guide was clear | [18]{.ok} | 4 | 2 |
+| The first week was the right length | 11 | 2 | [11]{.bad} |
+
+> [!tip] Next step
+> Split the first week into two shorter tracks.
